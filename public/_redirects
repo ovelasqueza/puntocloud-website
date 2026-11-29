@@ -1,0 +1,9 @@
+# Redirecciones de Cloudflare Static Assets (solo por ruta).
+#
+# Niveles intermedios de las migas de pan que no tienen página propia.
+# Estas reglas no cubren `www` → apex ni `http` → `https`: Static Assets no
+# admite coincidencia por host. Esas redirecciones 301 (Req. 25.4) se configuran
+# en el panel de Cloudflare (Redirect Rules); ver README (tarea 16.4).
+/legal /legal/politica-de-datos 301
+# Blog oculto (features.blog = false en src/config/site.ts): sin redirecciones de blog.
+# Al reactivarlo, restaurar:  /blog/categoria /blog 301

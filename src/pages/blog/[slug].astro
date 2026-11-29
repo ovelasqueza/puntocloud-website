@@ -1,0 +1,393 @@
+---
+/**
+ * Página de Articulo del blog (Req. 17.3, 17.4, 15.6, 1.8, 15.5).
+ *
+ * - Título (H1), autor, fecha de publicación, tiempo estimado de lectura,
+ *   categoría y contenido Markdown.
+ * - CTA hacia la Página_Comercial de la línea de negocio que coincide con la
+ *   categoría (`software-pos`, `hardware-pos`, `desarrollo-web`,
+ *   `soluciones-ia`); con una categoría desconocida, CTA a `/contacto`.
+ * - Hasta tres Articulos relacionados de la misma categoría (`relatedByCategory`).
+ * - Migas de pan (Breadcrumbs, con su `BreadcrumbList`) y JSON-LD `Article`.
+ * - Solo se generan páginas de Articulos publicados (los borradores no).
+ *
+ * Los enlaces externos del cuerpo Markdown los ajustará el plugin rehype de
+ * la tarea 16.2.
+ */
+import { render } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import ArticleCard from '../../components/sections/ArticleCard.astro';
+import ResponsiveImage from '../../components/ResponsiveImage.astro';
+import Cta from '../../components/Cta.astro';
+import { businessLines, features } from '../../config/site';
+import { readingTime, sortArticles } from '../../lib/blog';
+import { articlePath } from '../../lib/content-integrity';
+import { assertContentIntegrity } from '../../lib/content-loader';
+import { MAX_RELATED_ARTICLES, relatedByCategory } from '../../lib/related';
+import { buildArticle, toJsonLd } from '../../lib/structured-data';
+
+export async function getStaticPaths() {
+  // Blog oculto (features.blog = false en src/config/site.ts): no se genera ninguna página.
+  if (!features.blog) return [];
+  const { blog } = await assertContentIntegrity();
+  const ordenados = sortArticles(blog);
+  const candidatos = ordenados.map((entry) => ({
+    id: entry.id,
+    categoria: entry.data.categoria,
+    entry,
+  }));
+
+  return ordenados.map((entry) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      relacionados: relatedByCategory(
+        { id: entry.id, categoria: entry.data.categoria },
+        candidatos,
+        MAX_RELATED_ARTICLES,
+      ).map((c) => c.entry),
+    },
+  }));
+}
+
+const { entry, relacionados } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+
+const path = articlePath(entry.id);
+const minutos = readingTime(entry.body ?? '');
+const linea = businessLines.find((l) => l.id === data.categoria);
+const categoriaNombre = linea?.nombre ?? data.categoria;
+const fechaFormato = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'UTC' });
+
+// Título de la pestaña: con la marca si cabe en 60 caracteres; si no, solo el título.
+const conMarca = `${data.titulo} | PuntoCloud`;
+const title = conMarca.length <= 60 ? conMarca : data.titulo;
+
+const jsonLd = toJsonLd(
+  buildArticle({
+    titulo: data.titulo,
+    extracto: data.extracto,
+    ruta: path,
+    imagen: data.imagen.src.src,
+    autor: data.autor,
+    fechaPublicacion: data.fechaPublicacion,
+    fechaModificacion: data.fechaModificacion,
+    categoria: categoriaNombre,
+  }),
+);
+
+const ctaHref = linea ? `/contacto?interes=${linea.id}` : '/contacto';
+const ctaTexto = linea ? `Hablar con un asesor de ${linea.nombre}` : 'Hablar con un asesor';
+---
+
+<PageLayout
+  title={title}
+  description={data.extracto}
+  type="article"
+  path={path}
+  ancho="estrecho"
+  migas={{ '/blog': 'Blog', [path]: data.titulo }}
+  whatsappContexto={linea ? { tipo: 'linea', linea: linea.id } : undefined}
+>
+  <script slot="jsonld" is:inline type="application/ld+json" set:html={jsonLd} />
+
+  <article class="article">
+    <header class="article__header">
+      <p class="article__category">
+        <a href={`/blog/categoria/${data.categoria}`}>{categoriaNombre}</a>
+      </p>
+      <h1 class="article__title">{data.titulo}</h1>
+      <p class="article__lead">{data.extracto}</p>
+      <p class="article__meta">
+        <span>Por {data.autor}</span>
+        <span aria-hidden="true">·</span>
+        <time datetime={data.fechaPublicacion.toISOString()}>
+          {fechaFormato.format(data.fechaPublicacion)}
+        </time>
+        <span aria-hidden="true">·</span>
+        <span>{minutos} min de lectura</span>
+      </p>
+      {
+        data.fechaModificacion && (
+          <p class="article__meta">
+            Actualizado el{' '}
+            <time datetime={data.fechaModificacion.toISOString()}>
+              {fechaFormato.format(data.fechaModificacion)}
+            </time>
+          </p>
+        )
+      }
+    </header>
+
+    <ResponsiveImage
+      src={data.imagen.src}
+      alt={data.imagen.alt}
+      width={Math.min(data.imagen.src.width, 768)}
+      sizes="(min-width: 48rem) 48rem, 100vw"
+      priority
+      class="article__cover"
+    />
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <aside class="article__cta" aria-labelledby="cta-articulo">
+      <h2 id="cta-articulo">¿Quieres aplicarlo en tu negocio?</h2>
+      <p>
+        {
+          linea
+            ? `Cuéntanos qué necesitas y te asesoramos sobre ${linea.nombre.toLowerCase()} sin compromiso.`
+            : 'Cuéntanos qué necesitas y te asesoramos sin compromiso.'
+        }
+      </p>
+      <Cta ctaId={`articulo-${data.categoria}`} href={ctaHref} size="lg">{ctaTexto}</Cta>
+    </aside>
+  </article>
+
+  {
+    relacionados.length > 0 && (
+      <section class="related" aria-labelledby="relacionados">
+        <h2 id="relacionados">Artículos relacionados</h2>
+        <ul class="related__list">
+          {relacionados.map((r) => (
+            <li>
+              <ArticleCard
+                nivel={3}
+                titulo={r.data.titulo}
+                extracto={r.data.extracto}
+                categoria={businessLines.find((l) => l.id === r.data.categoria)?.nombre ?? r.data.categoria}
+                fecha={r.data.fechaPublicacion}
+                href={articlePath(r.id)}
+                imagen={{ src: r.data.imagen.src, alt: r.data.imagen.alt }}
+                minutosLectura={readingTime(r.body ?? '')}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</PageLayout>
+
+<style>
+  .article {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .article__header {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .article__category {
+    justify-self: start;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .article__category a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding-inline: 0.25rem;
+    color: var(--pc-primary);
+    text-decoration: none;
+  }
+  .article__category a:hover {
+    text-decoration: underline;
+  }
+
+  .article__title {
+    margin: 0;
+    font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.15;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .article__lead {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-size: 1.125rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-size: 0.9375rem;
+  }
+
+  .article :global(.article__cover),
+  .article :global(picture img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: 1rem;
+    background: var(--pc-surface-alt);
+  }
+
+  /* Tipografía del contenido Markdown (ancho de lectura de ~65–75 caracteres). */
+  .prose {
+    max-inline-size: 70ch;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    overflow-wrap: break-word;
+  }
+  .prose > :global(* + *) {
+    margin-block-start: 1.1em;
+  }
+  .prose :global(h2),
+  .prose :global(h3),
+  .prose :global(h4) {
+    font-weight: 800;
+    line-height: 1.25;
+    text-wrap: balance;
+    scroll-margin-block-start: 5rem;
+  }
+  .prose :global(h2) {
+    margin-block-start: 2em;
+    font-size: 1.5rem;
+  }
+  .prose :global(h3) {
+    margin-block-start: 1.75em;
+    font-size: 1.25rem;
+  }
+  .prose :global(h4) {
+    margin-block-start: 1.5em;
+    font-size: 1.0625rem;
+  }
+  .prose :global(p) {
+    text-wrap: pretty;
+  }
+  .prose :global(a) {
+    color: var(--pc-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .prose :global(a:hover) {
+    text-decoration-thickness: 2px;
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    padding-inline-start: 1.5em;
+  }
+  .prose :global(ul) {
+    list-style: disc;
+  }
+  .prose :global(ol) {
+    list-style: decimal;
+  }
+  .prose :global(li + li) {
+    margin-block-start: 0.4em;
+  }
+  .prose :global(li::marker) {
+    color: var(--pc-fg-muted);
+  }
+  .prose :global(blockquote) {
+    padding-inline-start: 1em;
+    border-inline-start: 4px solid var(--pc-primary);
+    color: var(--pc-fg-muted);
+    font-style: italic;
+  }
+  .prose :global(hr) {
+    margin-block: 2em;
+    border: 0;
+    border-block-start: 1px solid var(--pc-border);
+  }
+  .prose :global(code) {
+    padding: 0.1em 0.35em;
+    border-radius: 0.35rem;
+    background: var(--pc-surface-alt);
+    font-size: 0.9em;
+  }
+  .prose :global(pre) {
+    padding: 1rem;
+    border: 1px solid var(--pc-border);
+    border-radius: 0.75rem;
+    overflow-x: auto;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .prose :global(pre code) {
+    padding: 0;
+    background: none;
+  }
+  .prose :global(img),
+  .prose :global(video) {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    border-radius: 0.75rem;
+  }
+  .prose :global(table) {
+    display: block;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--pc-border);
+    text-align: start;
+    vertical-align: top;
+  }
+  .prose :global(th) {
+    background: var(--pc-surface-alt);
+    font-weight: 700;
+  }
+
+  .article__cta {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    border: 1px solid var(--pc-border);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--pc-primary) 8%, var(--pc-surface));
+  }
+  .article__cta h2 {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+  }
+  .article__cta p {
+    margin: 0;
+    color: var(--pc-fg-muted);
+  }
+
+  .related {
+    margin-block-start: 3rem;
+  }
+  .related h2 {
+    margin: 0 0 1rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  .related__list {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (forced-colors: active) {
+    .article__cta,
+    .prose :global(pre),
+    .prose :global(th),
+    .prose :global(td) {
+      border-color: CanvasText;
+    }
+  }
+</style>

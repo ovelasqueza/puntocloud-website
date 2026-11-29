@@ -1,0 +1,75 @@
+---
+/**
+ * PriceTag — precio en pesos colombianos (Req. 9.1, 9.5).
+ *
+ * Usa `formatCOP` (`$ 1.250.000`). Junto al precio muestra la leyenda
+ * "IVA incluido" cuando `ivaIncluido` es `true`; en caso contrario muestra
+ * "más IVA" para que el Visitante nunca interprete un precio sin impuesto como
+ * final. `ivaIncluido` es obligatorio a propósito: cada llamada debe decidirlo.
+ *
+ * `periodo` añade un sufijo ("/mes"); `desde` antepone "Desde".
+ */
+import { formatCOP } from '../../lib/price';
+
+export interface Props {
+  /** Entero no negativo en COP. */
+  precio: number;
+  ivaIncluido: boolean;
+  /**
+   * Muestra la leyenda de IVA. Por defecto `true` (Req. 9.5); solo se pone en
+   * `false` cuando el dueño decide no mostrar IVA (planes de /software-pos).
+   */
+  mostrarIva?: boolean;
+  /** Sufijo de periodicidad, p. ej. `/mes`. */
+  periodo?: string;
+  /** Antepone "Desde" (paquetes con precio base). */
+  desde?: boolean;
+  /** `lg` para fichas y planes; `md` para tarjetas. */
+  size?: 'md' | 'lg';
+  class?: string;
+}
+
+const { precio, ivaIncluido, mostrarIva = true, periodo, desde = false, size = 'md', class: className } = Astro.props;
+
+const texto = formatCOP(precio);
+const leyenda = ivaIncluido ? 'IVA incluido' : 'más IVA';
+---
+
+<p class:list={['price-tag', size === 'lg' && 'price-tag--lg', className]} data-iva={mostrarIva ? (ivaIncluido ? 'incluido' : 'mas') : 'omitido'}>
+  {desde && <span class="price-tag__desde">Desde </span>}
+  <data class="price-tag__valor" value={precio}>{texto}</data>
+  {periodo && <span class="price-tag__periodo">{periodo}</span>}
+  {mostrarIva && <small class="price-tag__iva">{leyenda}</small>}
+</p>
+
+<style>
+  .price-tag {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.35em;
+    margin: 0;
+    color: var(--pc-fg);
+  }
+  .price-tag__valor {
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .price-tag--lg .price-tag__valor {
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    line-height: 1.1;
+  }
+  .price-tag__desde,
+  .price-tag__periodo {
+    color: var(--pc-fg-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .price-tag__iva {
+    color: var(--pc-fg-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+</style>

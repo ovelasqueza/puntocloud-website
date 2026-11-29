@@ -1,0 +1,429 @@
+---
+/**
+ * Página_Soluciones_IA: soluciones de IA y automatización, integraciones y
+ * CTA "Agendar asesoría" (interes=soluciones-ia).
+ *
+ * Por petición expresa del cliente se quitó la sección "Casos de uso"
+ * (prevalece sobre el Requisito 5.2).
+ *
+ * Los beneficios son cualitativos a propósito: no se publican cifras que el
+ * cliente no haya confirmado.
+ *
+ * Requisitos: 5.1, 5.2, 5.3, 5.4, 15.3
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/sections/Hero.astro';
+import HeroAiVisual from '../components/sections/HeroAiVisual.astro';
+import SectionHeading from '../components/sections/SectionHeading.astro';
+import Cta from '../components/Cta.astro';
+import { buildService, toJsonLd } from '../lib/structured-data';
+
+const TITULO = 'Inteligencia artificial para negocios | PuntoCloud';
+const DESCRIPCION =
+  'Chatbots y asistentes de WhatsApp con IA, automatización de procesos y análisis de datos para empresas en Colombia. Agenda una asesoría con PuntoCloud.';
+
+const CONTACTO_IA = '/contacto?interes=soluciones-ia#formulario';
+
+const soluciones = [
+  {
+    id: 'chatbots',
+    nombre: 'Chatbots de atención al cliente',
+    descripcion:
+      'Responde preguntas, toma pedidos y deriva a una persona.',
+    iconos: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12h5'],
+  },
+  {
+    id: 'asistentes-whatsapp',
+    nombre: 'Asistentes de WhatsApp',
+    descripcion:
+      'Precios, pedidos y citas por WhatsApp Business.',
+    iconos: ['M7.9 20A9 9 0 1 0 4 16.1L2 22Z', 'M9 10h6', 'M9 13.5h4'],
+  },
+  {
+    id: 'automatizacion',
+    nombre: 'Automatización de procesos',
+    descripcion:
+      'Las tareas repetitivas se hacen solas y con menos errores.',
+    iconos: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M12 2v3', 'M12 19v3', 'M2 12h3', 'M19 12h3', 'M5 5l2 2', 'M17 17l2 2', 'M19 5l-2 2', 'M7 17l-2 2'],
+  },
+  {
+    id: 'analisis-datos',
+    nombre: 'Análisis de datos',
+    descripcion:
+      'Tableros claros para decidir qué comprar y promocionar.',
+    iconos: ['M4 20V10', 'M10 20V4', 'M16 20v-8', 'M22 20H2'],
+  },
+];
+
+const integraciones = [
+  {
+    nombre: 'WhatsApp Business',
+    detalle: 'Conversaciones con clientes.',
+    iconos: ['M7.9 20A9 9 0 1 0 4 16.1L2 22Z'],
+  },
+  {
+    nombre: 'Software POS de PuntoCloud',
+    detalle: 'Ventas e inventario como fuente de datos.',
+    iconos: ['M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z', 'M9 8h6', 'M9 12h6'],
+  },
+  {
+    nombre: 'Hojas de cálculo',
+    detalle: 'Google Sheets y Excel.',
+    iconos: ['M3 5h18v14H3z', 'M3 10h18', 'M3 15h18', 'M9 5v14'],
+  },
+  {
+    nombre: 'Correo electrónico',
+    detalle: 'Avisos y respuestas automáticas.',
+    iconos: ['M3 5h18v14H3z', 'M3 7l9 6 9-6'],
+  },
+  {
+    nombre: 'CRM',
+    detalle: 'Seguimiento comercial.',
+    iconos: [
+      'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1',
+      'M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
+      'M21 20v-1a4 4 0 0 0-3-3.9',
+      'M16 4.1a3.5 3.5 0 0 1 0 6.8',
+    ],
+  },
+  {
+    nombre: 'APIs y sistemas propios',
+    detalle: 'Conexión con tus herramientas.',
+    iconos: ['M8 8l-5 4 5 4', 'M16 8l5 4-5 4', 'M14 5l-4 14'],
+  },
+];
+
+const serviceLd = toJsonLd(
+  buildService({
+    nombre: 'Soluciones de inteligencia artificial y automatización',
+    descripcion:
+      'Chatbots, asistentes de WhatsApp, automatización de procesos y análisis de datos para empresas y comercios en Colombia.',
+    ruta: '/soluciones-ia',
+    tipoServicio: 'Inteligencia artificial y automatización',
+  }),
+);
+---
+
+<BaseLayout
+  title={TITULO}
+  description={DESCRIPCION}
+  whatsappContexto={{ tipo: 'linea', linea: 'soluciones-ia' }}
+>
+  <script slot="jsonld" is:inline type="application/ld+json" set:html={serviceLd} />
+
+  <Hero
+    titulo="Inteligencia artificial que trabaja"
+    resaltado="para tu negocio"
+    subtitulo="Atiende por WhatsApp, automatiza tareas y entiende tus datos."
+    class="ia-hero"
+  >
+    <Cta ctaId="ia-hero-asesoria" href={CONTACTO_IA} size="lg">Agendar asesoría</Cta>
+    <Cta ctaId="ia-hero-whatsapp" whatsapp={{ tipo: 'linea', linea: 'soluciones-ia' }} variant="whatsapp" size="lg">
+      Escribir por WhatsApp
+    </Cta>
+    <HeroAiVisual slot="media" />
+  </Hero>
+
+  <section class="ia-section" aria-labelledby="ia-soluciones">
+    <SectionHeading id="ia-soluciones">Soluciones</SectionHeading>
+    <ul class="ia-grid ia-grid--4" role="list" data-animate="stagger">
+      {
+        soluciones.map((s) => (
+          <li class="ia-card" data-animate-item>
+            <svg class="ia-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              {s.iconos.map((d) => <path d={d} />)}
+            </svg>
+            <h3 class="ia-card__title">{s.nombre}</h3>
+            <p class="ia-card__text">{s.descripcion}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="ia-section integra" aria-labelledby="ia-integraciones">
+    <SectionHeading id="ia-integraciones">Se integra con <span class="pc-mark">lo que ya usas</span></SectionHeading>
+    <ul class="integra__list" role="list" data-animate="stagger">
+      {
+        integraciones.map((i) => (
+          <li class="integra__item" data-animate-item>
+            <svg class="integra__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              {i.iconos.map((d) => <path d={d} />)}
+            </svg>
+            <span class="integra__line" aria-hidden="true"></span>
+            <h3>{i.nombre}</h3>
+            <p>{i.detalle}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="ia-section" aria-labelledby="ia-cta">
+    <div class="ia-final" data-animate="fade-up">
+      <h2 id="ia-cta" class="ia-final__title">¿Qué proceso automatizamos primero?</h2>
+      <Cta ctaId="ia-final-asesoria" href={CONTACTO_IA} size="lg">Agendar asesoría</Cta>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ia-section {
+    display: grid;
+    gap: var(--pc-section-gap);
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding-block: var(--pc-section-pad);
+    padding-inline: clamp(1rem, 4vw, 2rem);
+  }
+
+  .ia-grid {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ia-grid--4 {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+  .ia-card {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid transparent;
+    border-radius: 1.25rem;
+    background:
+      var(--pc-grad-tint) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+    overflow: clip;
+  }
+
+  .ia-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(60% 80% at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 70%),
+      radial-gradient(50% 70% at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-soft), transparent), transparent 70%);
+  }
+
+  .ia-card {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    padding: 1.5rem;
+  }
+
+  .ia-icon {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    padding: 0.8rem;
+    border-radius: 1rem;
+    color: var(--pc-on-primary);
+    background: var(--pc-grad-brand);
+    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+
+  .ia-card__title {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-wrap: balance;
+    color: var(--pc-fg);
+  }
+
+  .ia-card__text {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-weight: 500;
+    line-height: 1.55;
+  }
+
+  .ia-final {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 1rem;
+    padding: clamp(1.5rem, 1rem + 3vw, 3rem);
+    border: 1.5px solid transparent;
+    border-radius: 1.75rem;
+    background:
+      radial-gradient(40rem 20rem at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 70%) padding-box,
+      radial-gradient(34rem 20rem at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 70%) padding-box,
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-border) border-box;
+    box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+  .ia-final__title {
+    margin: 0;
+    max-inline-size: 36rem;
+    font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: var(--pc-fg);
+  }
+  .ia-final__text {
+    margin: 0;
+    max-inline-size: 36rem;
+    color: var(--pc-fg-muted);
+    line-height: 1.55;
+  }
+
+  /*
+   * "Se integra con lo que ya usas": misma banda azul marino que "Por qué elegir
+   * PuntoCloud" (`.why` en inicio) y "Cómo trabajamos" (`.proceso` en
+   * desarrollo-web), igual en tema claro y oscuro. Solo texto: sin cajas.
+   * Fondo a todo el ancho con pseudoelementos de 100vw, bordes rectos.
+   * Contraste (mismo cálculo que `.why`): texto #e6eefb sobre el punto más
+   * claro con texto (≈ #1c7290) ≈ 4,7:1; título blanco.
+   * Duplicado a propósito para no tocar otras páginas.
+   */
+  .integra {
+    --integra-ink: #ffffff;
+    --integra-soft: #e6eefb;
+    --integra-cyan: #67e8f9;
+    --integra-pad: clamp(4rem, 8vw, 6.5rem);
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--integra-pad);
+    color: var(--integra-soft);
+  }
+  .integra::before,
+  .integra::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .integra::before {
+    background:
+      radial-gradient(ellipse 60% 70% at 0% 0%, #0b3b8c 0%, transparent 70%),
+      radial-gradient(ellipse 60% 70% at 100% 0%, #0e5a7a 0%, transparent 65%),
+      radial-gradient(ellipse 60% 70% at 0% 100%, #0a2a6e 0%, transparent 70%),
+      radial-gradient(ellipse 60% 70% at 100% 100%, #0b3b8c 0%, transparent 70%),
+      linear-gradient(#0a2260, #0a2260);
+  }
+  /* Trama de puntos muy tenue. */
+  .integra::after {
+    background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1.5px);
+    background-size: 24px 24px;
+  }
+  .integra :global(.pc-heading),
+  .integra :global(.pc-heading > h2) {
+    color: var(--integra-ink);
+    font-family: var(--font-family-display);
+  }
+  .integra :global(.pc-heading > h2) {
+    font-weight: 800;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  }
+  .integra :global(.pc-heading > h2)::after {
+    background: linear-gradient(90deg, var(--integra-cyan), transparent);
+  }
+  .integra :global(.pc-mark) {
+    text-decoration: none;
+    color: #cffafe;
+    background: linear-gradient(90deg, #67e8f9, #ffffff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .integra__list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(2.5rem, 2rem + 2vw, 3.5rem) clamp(2rem, 1rem + 4vw, 4rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 40rem) {
+    .integra__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .integra__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .integra__item {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.5rem;
+    text-align: start;
+  }
+  .integra__icon {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    color: var(--integra-cyan);
+  }
+  .integra__line {
+    inline-size: 2.5rem;
+    block-size: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--integra-cyan), transparent);
+  }
+  .integra__item h3 {
+    margin: 0;
+    color: var(--integra-ink);
+    font-family: var(--font-family-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .integra__item p {
+    margin: 0;
+    max-inline-size: 34ch;
+    color: var(--integra-soft);
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  @media (forced-colors: active) {
+    .ia-card,
+    .ia-final {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+    .ia-icon {
+      forced-color-adjust: none;
+      color: ButtonText;
+      background: ButtonFace;
+      border: 1px solid ButtonText;
+    }
+    .integra::before {
+      background: Canvas;
+    }
+    .integra::after {
+      display: none;
+    }
+    .integra,
+    .integra :global(.pc-heading),
+    .integra :global(.pc-heading > h2),
+    .integra__item h3,
+    .integra__item p,
+    .integra__icon {
+      color: CanvasText;
+    }
+    .integra :global(.pc-mark) {
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      color: CanvasText;
+    }
+    .integra :global(.pc-heading > h2)::after,
+    .integra__line {
+      background: CanvasText;
+    }
+  }
+</style>

@@ -1,0 +1,135 @@
+---
+/**
+ * Terminos y condiciones de uso del sitio.
+ *
+ * BORRADOR: texto provisional que requiere revision legal antes de publicarse.
+ * TODO(cliente): confirmar razon social, NIT, direccion, ley aplicable y
+ * jurisdiccion, politica de garantias/devoluciones y fecha de ultima
+ * actualizacion al publicar la version final.
+ *
+ * Requisitos: 24.1, 14.x (metadatos), 1.8 (migas de pan)
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import { site } from '../../config/site';
+import CopyButton from '../../components/CopyButton.astro';
+
+// TODO(cliente): reemplazar estos marcadores por los datos legales reales.
+const RAZON_SOCIAL = '[TODO(cliente): razón social]';
+const NIT = '[TODO(cliente): NIT]';
+const ULTIMA_ACTUALIZACION = '2025-01-01'; // TODO(cliente): fecha de publicación final.
+
+const fechaLegible = new Intl.DateTimeFormat('es-CO', {
+  dateStyle: 'long',
+  timeZone: 'America/Bogota',
+}).format(new Date(`${ULTIMA_ACTUALIZACION}T12:00:00-05:00`));
+---
+
+<PageLayout
+  title="Términos y condiciones de uso | PuntoCloud"
+  description="Condiciones de uso del sitio puntocloud.com.co, de las cotizaciones y de los servicios de software POS, hardware, desarrollo web e IA de PuntoCloud."
+  encabezado="Términos y condiciones"
+  migas={{ '/legal': 'Legal', '/legal/terminos': 'Términos y condiciones' }}
+  ancho="estrecho"
+  whatsappContexto={{ tipo: 'general' }}
+>
+  <article class="legal text-fg">
+    <p class="text-fg-muted">
+      Última actualización: <time datetime={ULTIMA_ACTUALIZACION}>{fechaLegible}</time>
+    </p>
+
+    <p>
+      Al usar el sitio <strong>{site.dominio}</strong> aceptas estos términos y condiciones. Si no
+      estás de acuerdo, te pedimos no utilizar el sitio.
+    </p>
+
+    <h2>1. Quiénes somos</h2>
+    <p>
+      El sitio es operado por {RAZON_SOCIAL}, NIT {NIT}, con domicilio en {site.city}, Colombia
+      (en adelante, «{site.nombre}»). Puedes escribirnos a
+      <a href={`mailto:${site.emails.ventas}`}>{site.emails.ventas}</a><CopyButton valor={site.emails.ventas} etiqueta="correo de ventas" />. Atendemos toda Colombia y Latinoamérica.
+    </p>
+
+    <h2>2. Uso del sitio</h2>
+    <p>
+      Puedes navegar y usar el sitio para informarte sobre nuestros productos y servicios y para
+      solicitar información o cotizaciones. Te comprometes a no usarlo con fines ilícitos, a no
+      intentar vulnerar su seguridad, a no enviar mensajes automatizados o fraudulentos y a
+      suministrar información veraz en el formulario de contacto.
+    </p>
+
+    <h2>3. Productos y servicios</h2>
+    <p>
+      {site.nombre} ofrece software de punto de venta (POS), hardware POS, desarrollo de sitios web y
+      soluciones de inteligencia artificial y automatización. La descripción de cada línea en el sitio
+      es informativa; las condiciones específicas de cada contratación se acuerdan en la cotización,
+      propuesta o contrato correspondiente.
+    </p>
+
+    <h2>4. Precios y cotizaciones</h2>
+    <p>
+      Los precios se expresan en pesos colombianos (COP) y pueden indicar si incluyen IVA. Los
+      precios, planes y la disponibilidad pueden cambiar sin previo aviso y no constituyen una oferta
+      vinculante hasta que {site.nombre} confirme la cotización por escrito. Los precios «desde»
+      son referenciales y dependen del alcance del proyecto.
+    </p>
+
+    <h2>5. Propiedad intelectual</h2>
+    <p>
+      Los contenidos del sitio, incluidos textos, marcas, logotipos, diseños e imágenes, pertenecen a
+      {site.nombre} o a sus licenciantes y están protegidos por las normas de propiedad intelectual.
+      No puedes reproducirlos ni usarlos con fines comerciales sin autorización previa y escrita.
+    </p>
+
+    <h2>6. Enlaces y servicios de terceros</h2>
+    <p>
+      El sitio puede incluir enlaces a sitios y servicios de terceros, como redes sociales y WhatsApp.
+      {site.nombre} no controla ni responde por sus contenidos o políticas.
+    </p>
+
+    <h2>7. Limitación de responsabilidad</h2>
+    <p>
+      Hacemos esfuerzos razonables para mantener el sitio disponible y la información actualizada,
+      pero no garantizamos que esté libre de errores o interrupciones. En la medida permitida por la
+      ley, {site.nombre} no responde por daños derivados del uso del sitio o de la imposibilidad de
+      usarlo. Esto no limita los derechos que la ley reconoce a los consumidores.
+    </p>
+
+    <h2>8. Protección de datos personales</h2>
+    <p>
+      El tratamiento de tus datos personales se rige por nuestra
+      <a href="/legal/politica-de-datos">política de tratamiento de datos personales</a>.
+    </p>
+
+    <h2>9. Modificaciones</h2>
+    <p>
+      Podemos actualizar estos términos en cualquier momento. La versión vigente es la publicada en
+      esta página, con su fecha de última actualización.
+    </p>
+
+    <h2>10. Ley aplicable y jurisdicción</h2>
+    <p>
+      Estos términos se rigen por las leyes de la República de Colombia. Cualquier controversia se
+      someterá a los jueces y tribunales competentes de Colombia.
+    </p>
+  </article>
+</PageLayout>
+
+<style>
+  .legal {
+    line-height: 1.7;
+    font-size: 1.0625rem;
+  }
+  .legal :where(p, ul) {
+    margin-block: 1rem;
+  }
+  .legal h2 {
+    margin-block: 2.25rem 0.75rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .legal a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+</style>

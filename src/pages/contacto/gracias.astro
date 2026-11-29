@@ -1,0 +1,25 @@
+---
+/**
+ * Confirmacion del envio sin JavaScript. No indexable (Req. 16.2, 16.6).
+ * Requisitos: 10.8, 16.2
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import Cta from '../../components/Cta.astro';
+---
+
+<PageLayout
+  title="¡Gracias! Recibimos tu solicitud | PuntoCloud"
+  description="Recibimos tu solicitud. Un asesor de PuntoCloud te contactará el mismo día hábil por correo o WhatsApp para darte una propuesta."
+  noindex
+  encabezado="¡Gracias! Recibimos tu solicitud"
+  subtitulo="Un asesor te contactará el mismo día hábil por el medio que nos indicaste."
+  migas={{ '/contacto': 'Contacto', '/contacto/gracias': 'Solicitud recibida' }}
+  ancho="estrecho"
+  whatsappContexto={{ tipo: 'general' }}
+>
+  <p class="text-fg-muted">Si prefieres una respuesta más rápida, escríbenos por WhatsApp.</p>
+  <div class="mt-6 flex flex-wrap gap-4">
+    <Cta ctaId="gracias-whatsapp" whatsapp={{ tipo: 'general' }} variant="whatsapp">Escribir por WhatsApp</Cta>
+    <Cta ctaId="gracias-inicio" href="/" variant="ghost">Volver al inicio</Cta>
+  </div>
+</PageLayout>

@@ -1,0 +1,469 @@
+---
+/**
+ * Página_Desarrollo_Web (`/desarrollo-web`).
+ *
+ * Secciones: Hero, tipos de proyecto (Req. 4.1), proceso en etapas numeradas
+ * (Req. 4.2), paquetes con
+ * precio "desde" (Req. 4.4) y CTA "Cotizar mi sitio web" que abre el
+ * Formulario_Contacto con el interés "Desarrollo web" (Req. 4.5). Emite un
+ * bloque JSON-LD `Service` (Req. 15.3).
+ *
+ * El contenido es visible por defecto; los atributos `data-animate` son solo
+ * ganchos para el Motor_Animaciones (tarea 15.1).
+ *
+ * Precios base: landing page desde $ 500.000 y web interactiva o tienda desde
+ * $ 1.000.000; el resto se cotiza a la medida.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/sections/Hero.astro';
+import HeroWebVisual from '../components/sections/HeroWebVisual.astro';
+import SectionHeading from '../components/sections/SectionHeading.astro';
+import PricingTable, { type PricingItem } from '../components/sections/PricingTable.astro';
+import Cta from '../components/Cta.astro';
+import { buildService, toJsonLd } from '../lib/structured-data';
+import { businessLines } from '../config/site';
+
+const linea = businessLines.find((l) => l.id === 'desarrollo-web');
+const contactoHref = `/contacto?interes=${linea?.id ?? 'desarrollo-web'}`;
+
+const title = 'Desarrollo web en Cali y toda Colombia | PuntoCloud';
+const description =
+  'Diseñamos landing pages, sitios corporativos, tiendas en línea y apps web a la medida para negocios en Cali, Colombia y Latinoamérica. Cotiza con PuntoCloud.';
+
+const serviceJsonLd = toJsonLd(
+  buildService({
+    nombre: 'Desarrollo web',
+    descripcion:
+      'Diseño y desarrollo de landing pages, sitios corporativos, tiendas en línea y aplicaciones web a la medida para negocios en Colombia.',
+    ruta: '/desarrollo-web',
+    tipoServicio: 'Desarrollo web',
+  }),
+);
+
+const tipos = [
+  {
+    id: 'landing',
+    nombre: 'Landing pages',
+    texto: 'Una página, una acción: captar contactos o vender.',
+    path: ['M4 4h16v16H4z', 'M4 9h16', 'M8 14h8'],
+  },
+  {
+    id: 'corporativo',
+    nombre: 'Sitios corporativos',
+    texto: 'Tu empresa con imagen profesional.',
+    path: ['M3 21h18', 'M5 21V7l7-4 7 4v14', 'M9 21v-6h6v6', 'M9 10h.01', 'M15 10h.01'],
+  },
+  {
+    id: 'tienda',
+    nombre: 'Tiendas en línea',
+    texto: 'Catálogo, carrito y pagos para vender en todo el país.',
+    path: ['M3 4h2l2.4 11h10.2L20 7H6', 'M9 20h.01', 'M17 20h.01'],
+  },
+  {
+    id: 'aplicaciones',
+    nombre: 'Aplicaciones web a la medida',
+    texto: 'Sistemas y portales a la medida de tu operación.',
+    path: ['M3 5h18v14H3z', 'M7 10l-2 2 2 2', 'M17 10l2 2-2 2', 'M13 9l-2 6'],
+  },
+];
+
+const etapas = [
+  { nombre: 'Descubrimiento', texto: 'Entendemos tu negocio y tu objetivo.' },
+  { nombre: 'Propuesta y alcance', texto: 'Páginas, plazos y precio cerrado.' },
+  { nombre: 'Diseño', texto: 'Prototipos que ajustamos contigo.' },
+  { nombre: 'Desarrollo', texto: 'Un sitio rápido, seguro y adaptable.' },
+  { nombre: 'Pruebas y lanzamiento', texto: 'Revisamos y publicamos en tu dominio.' },
+  { nombre: 'Acompañamiento', texto: 'Capacitación y soporte continuo.' },
+];
+
+// Dos precios base; lo demás se cotiza a la medida. Ninguno va destacado (no es un ranking).
+const paquetes: PricingItem[] = [
+  {
+    id: 'landing',
+    nombre: 'Landing page',
+    precio: 500000,
+    descripcion: 'Fácil y sencilla.',
+    funciones: ['1 página web', 'Diseño adaptable a celular', 'Formulario y WhatsApp'],
+  },
+  {
+    id: 'interactiva',
+    nombre: 'Web interactiva o tienda',
+    precio: 1000000,
+    descripcion: 'Con carrito, catálogo o funciones a tu medida.',
+    funciones: ['Catálogo de productos', 'Carrito y pasarela de pagos', 'Panel de pedidos'],
+  },
+];
+
+/** CTA de cada paquete: abre el formulario con el paquete preseleccionado. */
+const paqueteHref = (plan: { nombre: string }) =>
+  `${contactoHref}&producto=${encodeURIComponent(plan.nombre)}#formulario`;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path="/desarrollo-web"
+  whatsappContexto={{ tipo: 'linea', linea: 'desarrollo-web' }}
+>
+  <script slot="jsonld" is:inline type="application/ld+json" set:html={serviceJsonLd} />
+
+  <Hero
+    titulo="Sitios web que"
+    resaltado="venden por tu negocio"
+    subtitulo="Landing pages, sitios, tiendas y aplicaciones web a la medida."
+  >
+    <Cta ctaId="desarrollo-web-hero-cotizar" href={contactoHref} size="lg">Cotizar mi sitio web</Cta>
+    <Cta ctaId="desarrollo-web-hero-whatsapp" whatsapp={{ tipo: 'linea', linea: 'desarrollo-web' }} variant="whatsapp" size="lg">
+      Escribir por WhatsApp
+    </Cta>
+    <HeroWebVisual slot="media" />
+  </Hero>
+
+  <div class="page">
+    <section class="section" aria-labelledby="tipos-titulo">
+      <SectionHeading id="tipos-titulo">Qué <span class="pc-mark">construimos</span></SectionHeading>
+      <ul class="grid grid--tipos" data-animate="stagger">
+        {
+          tipos.map((t) => (
+            <li class="card tipo" data-animate-item data-tipo={t.id}>
+              <svg class="tipo__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                {t.path.map((d) => <path d={d} />)}
+              </svg>
+              <h3>{t.nombre}</h3>
+              <p>{t.texto}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="section proceso" aria-labelledby="proceso-titulo">
+      <SectionHeading id="proceso-titulo">Cómo trabajamos</SectionHeading>
+      <ol class="steps" data-animate="stagger">
+        {
+          etapas.map((e) => (
+            <li class="step" data-animate-item>
+              <h3>{e.nombre}</h3>
+              <p>{e.texto}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="section pc-band" aria-labelledby="paquetes-titulo">
+      <SectionHeading id="paquetes-titulo" subtitulo="Dos puntos de partida. Tu proyecto se cotiza a tu medida.">Paquetes y precios</SectionHeading>
+      <PricingTable
+        planes={paquetes}
+        titulo="Paquetes de desarrollo web"
+        desde
+        mostrarIva={false}
+        ctaHref={paqueteHref}
+        ctaEtiqueta="Cotizar este paquete"
+        ctaPrefijo="desarrollo-web-paquete"
+      />
+      <div class="medida" data-animate="fade-up">
+        <p class="medida__titulo">Y desde ahí, a tu medida.</p>
+        <p class="medida__texto">
+          Estos son precios base. Como cada proyecto es software a la medida, el valor final depende de lo que quieras
+          construir: más funciones, integraciones o módulos suman al presupuesto.
+        </p>
+      </div>
+    </section>
+
+    <section class="final" aria-labelledby="cotizar-titulo" data-animate="fade-up">
+      <h2 id="cotizar-titulo">¿Listo para tu <span class="pc-mark">sitio web</span>?</h2>
+      <Cta ctaId="desarrollo-web-final-cotizar" href={contactoHref} size="lg">Cotizar mi sitio web</Cta>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .page {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding: 1rem clamp(1rem, 4vw, 2rem) 4rem;
+    display: grid;
+    gap: clamp(3rem, 2rem + 4vw, 5.5rem);
+  }
+
+  .section {
+    display: grid;
+    gap: var(--pc-section-gap);
+  }
+  /* Las bandas con degradado necesitan aire para que el texto no toque el borde. */
+  .section.pc-band {
+    padding-block: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  }
+  .medida {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    inline-size: 100%;
+    max-inline-size: 52rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    border: 2px solid transparent;
+    border-radius: 1.5rem;
+    background:
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+    text-align: center;
+  }
+  .medida p {
+    margin: 0;
+  }
+  .medida__titulo {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .medida__texto {
+    max-inline-size: 60ch;
+    color: var(--pc-fg-muted);
+    font-weight: 500;
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  .final h2 {
+    margin: 0;
+    font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .final p {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+
+  .grid {
+    display: grid;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .grid--tipos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+  .card {
+    margin: 0;
+    block-size: 100%;
+    border: 1px solid transparent;
+    border-radius: 1.25rem;
+    background:
+      var(--pc-grad-tint) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+  }
+
+  .tipo {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    padding: 1.5rem;
+  }
+  .tipo h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .tipo p {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-weight: 500;
+    line-height: 1.55;
+  }
+  .tipo__icon {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    padding: 0.8rem;
+    border-radius: 1rem;
+    color: var(--pc-on-primary);
+    background: var(--pc-grad-brand);
+    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+
+  /*
+   * "Cómo trabajamos": misma banda azul marino que "Por qué elegir PuntoCloud"
+   * de la página de inicio (`.why`), igual en tema claro y oscuro. Colores fijos
+   * locales (--proceso-*), fondo a todo el ancho con pseudoelementos de 100vw
+   * (`body` recorta el desbordamiento horizontal), sin cajas: cada etapa es
+   * texto con una línea cian superior como conector.
+   * Contraste (mismo cálculo que `.why`): descripción #e6eefb sobre el punto más
+   * claro con texto (≈ #1c7290) ≈ 4,7:1; título blanco y numeral cian #67e8f9
+   * (≈ 3,9:1 como mínimo, texto grande en negrita) por encima de 3:1.
+   * TODO: extraer a una clase global `.pc-band-dark` compartida con `.why` tras
+   * la pasada de pruebas (hoy duplicado a propósito para no tocar el inicio).
+   */
+  .proceso {
+    --proceso-ink: #ffffff;
+    --proceso-soft: #e6eefb;
+    --proceso-cyan: #67e8f9;
+    --proceso-pad: clamp(4rem, 8vw, 6.5rem);
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--proceso-pad);
+    color: var(--proceso-soft);
+  }
+  .proceso::before,
+  .proceso::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .proceso::before {
+    background:
+      radial-gradient(ellipse 60% 70% at 0% 0%, #0b3b8c 0%, transparent 70%),
+      radial-gradient(ellipse 60% 70% at 100% 0%, #0e5a7a 0%, transparent 65%),
+      radial-gradient(ellipse 60% 70% at 0% 100%, #0a2a6e 0%, transparent 70%),
+      radial-gradient(ellipse 60% 70% at 100% 100%, #0b3b8c 0%, transparent 70%),
+      linear-gradient(#0a2260, #0a2260);
+  }
+  /* Trama de puntos muy tenue. */
+  .proceso::after {
+    background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1.5px);
+    background-size: 24px 24px;
+  }
+  .proceso :global(.pc-heading),
+  .proceso :global(.pc-heading > h2) {
+    color: var(--proceso-ink);
+    font-family: var(--font-family-display);
+  }
+  .proceso :global(.pc-heading > h2) {
+    font-weight: 800;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  }
+  .proceso :global(.pc-heading > h2)::after {
+    background: linear-gradient(90deg, var(--proceso-cyan), transparent);
+  }
+  .proceso :global(.pc-mark) {
+    text-decoration: none;
+    color: #cffafe;
+    background: linear-gradient(90deg, #67e8f9, #ffffff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Proceso: lista ordenada con contador numérico visible. */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: clamp(2.5rem, 2rem + 2vw, 3.5rem) clamp(2rem, 1rem + 4vw, 4rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: etapa;
+  }
+  .step {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.5rem;
+    padding-block-start: 1.25rem;
+    border-block-start: 1px solid rgb(103 232 249 / 0.35);
+    text-align: start;
+    counter-increment: etapa;
+  }
+  .step::before {
+    content: counter(etapa);
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    margin-block-end: 0.25rem;
+    border: 1px solid var(--proceso-cyan);
+    border-radius: 50%;
+    color: var(--proceso-cyan);
+    font-family: var(--font-family-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .step h3 {
+    margin: 0;
+    color: var(--proceso-ink);
+    font-family: var(--font-family-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .step p {
+    margin: 0;
+    max-inline-size: 34ch;
+    color: var(--proceso-soft);
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .final {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 1rem;
+    padding: clamp(1.75rem, 1rem + 3vw, 3.5rem);
+    border: 1.5px solid transparent;
+    border-radius: 1.75rem;
+    background:
+      radial-gradient(40rem 18rem at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 70%) padding-box,
+      radial-gradient(30rem 16rem at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 70%) padding-box,
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-border) border-box;
+    box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+
+  @media (forced-colors: active) {
+    .card,
+    .medida,
+    .final {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+    .tipo__icon {
+      forced-color-adjust: none;
+      background: ButtonFace;
+      color: ButtonText;
+      border: 1px solid ButtonText;
+    }
+    .proceso::before {
+      background: Canvas;
+    }
+    .proceso::after {
+      display: none;
+    }
+    .proceso,
+    .proceso :global(.pc-heading),
+    .proceso :global(.pc-heading > h2),
+    .step h3,
+    .step p,
+    .step::before {
+      color: CanvasText;
+    }
+    .proceso :global(.pc-mark) {
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      color: CanvasText;
+    }
+    .proceso :global(.pc-heading > h2)::after {
+      background: CanvasText;
+    }
+    .step {
+      border-block-start-color: CanvasText;
+    }
+    .step::before {
+      border-color: CanvasText;
+    }
+  }
+</style>

@@ -1,0 +1,60 @@
+---
+/**
+ * Pagina_Contacto: datos de contacto y Formulario_Contacto.
+ * El formulario conserva el ancla `#formulario` usada por la redireccion del
+ * envio sin JavaScript (`/contacto?estado=error&campos=...#formulario`).
+ *
+ * Requisitos: 10.1, 10.8
+ */
+import PageLayout from '../layouts/PageLayout.astro';
+import ContactForm from '../components/ContactForm.astro';
+import Cta from '../components/Cta.astro';
+import CopyButton from '../components/CopyButton.astro';
+import { site } from '../config/site';
+---
+
+<PageLayout
+  title="Contacto y cotización | PuntoCloud Cali, Colombia"
+  description="Escríbenos para cotizar software POS, hardware, desarrollo web o soluciones de IA. Te respondemos por correo o WhatsApp el mismo día hábil."
+  encabezado="Hablemos de tu negocio"
+  subtitulo="Respondemos el mismo día hábil."
+  migas={{ '/contacto': 'Contacto' }}
+  whatsappContexto={{ tipo: 'general' }}
+>
+  <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <section aria-labelledby="titulo-formulario">
+      <h2 id="titulo-formulario" class="mb-4 text-2xl font-semibold text-fg">Cotiza o consulta</h2>
+      <ContactForm />
+    </section>
+
+    <aside aria-labelledby="titulo-datos" class="space-y-6">
+      <h2 id="titulo-datos" class="text-2xl font-semibold text-fg">Otros canales</h2>
+      <Cta ctaId="contacto-whatsapp" whatsapp={{ tipo: 'general' }} variant="whatsapp" block>
+        Escribir por WhatsApp
+      </Cta>
+      <dl class="space-y-4 text-fg">
+        <div>
+          <dt class="font-semibold">WhatsApp</dt>
+          <dd><span class="text-fg-muted">{site.whatsapp.numeroVisible}</span><CopyButton valor={site.whatsapp.numeroVisible} etiqueta="número de WhatsApp" /></dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Ventas</dt>
+          <dd><a href={`mailto:${site.emails.ventas}`}>{site.emails.ventas}</a><CopyButton valor={site.emails.ventas} etiqueta="correo de ventas" /></dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Soporte</dt>
+          <dd><a href={`mailto:${site.emails.soporte}`}>{site.emails.soporte}</a><CopyButton valor={site.emails.soporte} etiqueta="correo de soporte" /></dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Ubicación</dt>
+          <dd class="text-fg-muted">{site.city}, Colombia · Atendemos toda Colombia y Latinoamérica</dd>
+        </div>
+        <div>
+          <dt class="font-semibold">Horario de atención</dt>
+          {/* TODO(cliente): confirmar el horario de atención. */}
+          <dd class="text-fg-muted">Lunes a viernes, 8:00 a. m. a 6:00 p. m. (hora de Colombia)</dd>
+        </div>
+      </dl>
+    </aside>
+  </div>
+</PageLayout>

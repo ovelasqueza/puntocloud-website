@@ -1,0 +1,11 @@
+---
+/**
+ * Precarga de las fuentes autoalojadas (Req. 18.8): títulos (Plus Jakarta Sans)
+ * y cuerpo (Inter).
+ * Incluir dentro de <head>, antes de las hojas de estilo, en BaseLayout:
+ *   <FontPreload />
+ */
+import { FONT_PRELOADS } from '../lib/fonts';
+---
+
+{FONT_PRELOADS.map((attrs) => <link {...attrs} />)}

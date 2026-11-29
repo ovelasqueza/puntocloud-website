@@ -1,0 +1,1762 @@
+---
+/**
+ * HeroPosVisual — panel de control animado del Software POS para el slot
+ * `media` del Hero de `/software-pos`.
+ *
+ * Una ventana de aplicación con barra lateral (Ventas, Inventario, Facturación,
+ * Estadísticas, Reportes, Controles). La selección recorre los módulos y el panel
+ * principal cambia con ella, de modo que cada módulo se ve en acción:
+ *   Ventas (fichas, ticket, "Cobrar" → éxito) · Inventario (existencias, "Stock bajo")
+ *   · Facturación (factura con QR, "Enviando" → "Aceptada") · Estadísticas (barras,
+ *   línea y anillo que se dibujan) · Reportes ("Resumen del día", exportar PDF)
+ *   · Controles (permisos y "Cierre de caja").
+ * A la derecha flotan cuatro tarjetas (En la nube, Resumen, Reporte, Cajero) en
+ * una columna alineada, del mismo ancho y bien separadas, junto a la ventana (sin
+ * solape) y unidas a ella por un pequeño conector con un punto de luz.
+ *
+ * - Decorativo: `aria-hidden`, sin elementos enfocables, sin cifras ni precios
+ *   (los valores son barras abstractas). Los rótulos son texto breve decorativo;
+ *   la misma información está en el contenido de la página. Sin imágenes.
+ * - Colores: tokens `--pc-*` (azul, blanco y cian), válidos en modo claro y oscuro.
+ * - Línea de tiempo única de 14 s en CSS (sin JS): cada panel `i` arranca en
+ *   `i × 14/6 s`; los elementos internos suman su propio `--d`. Solo transform,
+ *   opacity y stroke-dashoffset. `prefers-reduced-motion: reduce` → estática,
+ *   con el panel de Ventas ya "armado" y todos los módulos en la barra lateral.
+ * - Caja de 600 × 552 (`aspect-ratio`: sin CLS); tamaños en `cqi`. Con el
+ *   contenedor ≤ 26rem se ocultan las tarjetas flotantes y los rótulos laterales.
+ * - La entrada la hace el Motor_Animaciones sobre `data-animate="hero-media"` del Hero.
+ * - El script (<1 KB) solo pausa las animaciones fuera de pantalla o con la pestaña oculta.
+ */
+
+const modulos = [
+  { t: 'Ventas', i: 'cart' },
+  { t: 'Inventario', i: 'box' },
+  { t: 'Facturación', i: 'doc' },
+  { t: 'Estadísticas', i: 'chart' },
+  { t: 'Reportes', i: 'report' },
+  { t: 'Controles', i: 'user' },
+];
+
+// Patrón tipo QR (9 × 9), determinista: tres marcas de esquina + módulos de relleno.
+const N = 9;
+let qr = '';
+for (let y = 0; y < N; y++) {
+  for (let x = 0; x < N; x++) {
+    const lx = x < 3 ? x : x >= N - 3 ? x - (N - 3) : -1;
+    const ly = y < 3 ? y : y >= N - 3 ? y - (N - 3) : -1;
+    const esquina = (lx >= 0 && y < 3) || (lx >= 0 && y >= N - 3 && x < 3) || (x < 3 && ly >= 0);
+    const on = esquina
+      ? !(lx === 1 && ly === 1) || true
+      : (x * 7 + y * 13 + x * y * 5) % 3 === 0;
+    const hueco = esquina && ((lx === 1 && (y === 1 || y === N - 2)) || (ly === 1 && (x === 1 || x === N - 2)));
+    if (on && !hueco) qr += `M${x} ${y}h1v1h-1z`;
+  }
+}
+
+const tapDelays = [0.15, 0.3, 0, 0.5, 0.65, 0, 0, 0, 0];
+const barras = [38, 52, 44, 66, 58, 80, 72, 92];
+---
+
+<div class="pos" aria-hidden="true" data-pos-visual>
+  <div class="pos__grid"></div>
+  <div class="pos__glow"></div>
+
+  <!-- Iconos reutilizables -->
+  <svg class="pos__defs" width="0" height="0" focusable="false">
+    <defs>
+      <symbol id="pos-i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2 10h10.5l2-7H7"></path><circle cx="9.5" cy="19" r="1.3"></circle><circle cx="17" cy="19" r="1.3"></circle></symbol>
+      <symbol id="pos-i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"></path></symbol>
+      <symbol id="pos-i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"></path></symbol>
+      <symbol id="pos-i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"></path></symbol>
+      <symbol id="pos-i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5.5H5.5V21h13V5.5H17M9 12h6M9 16h4"></path></symbol>
+      <symbol id="pos-i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></symbol>
+      <symbol id="pos-i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></symbol>
+      <symbol id="pos-i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"></path></symbol>
+      <symbol id="pos-i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"></path></symbol>
+      <symbol id="pos-i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"></path></symbol>
+      <symbol id="pos-i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6zM9 12l2 2 4-4"></path></symbol>
+      <symbol id="pos-i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"></path></symbol>
+      <symbol id="pos-i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></symbol>
+    </defs>
+  </svg>
+
+  <!-- Ventana de la aplicación -->
+  <div class="pos__panel pos__win">
+    <div class="pos__top">
+      <i></i><i></i><i></i>
+      <span class="b" style="--w: 34%"></span>
+    </div>
+
+    <div class="pos__body">
+      <nav class="pos__nav">
+        <div class="pos__list">
+          <i class="pos__hl"></i>
+          {modulos.map((m) => (
+            <span class="pos__item">
+              <svg class="ic" focusable="false"><use href={`#pos-i-${m.i}`}></use></svg>
+              <b>{m.t}</b>
+            </span>
+          ))}
+        </div>
+      </nav>
+
+      <div class="pos__main">
+        <!-- 1 · Ventas -->
+        <section class="pm pm--first" style="--o: 0">
+          <header class="pm__h"><b>Ventas</b><span class="tag">Caja abierta</span></header>
+          <div class="pm__c pm__c--v">
+            <div class="tiles">
+              {tapDelays.map((d, n) => (
+                <span class:list={['tile', d > 0 && 'a-tap']} style={`--d: ${d}s`}>
+                  <i class:list={['dot', n % 2 === 1 && 'dot--a']}></i>
+                  <i class="b" style="--w: 56%"></i>
+                  <i class="hit a-hit"></i>
+                </span>
+              ))}
+            </div>
+            <div class="cd">
+              <span class="cap">Ticket</span>
+              {[0.45, 0.65, 0.85].map((d, n) => (
+                <div class="ln a-in" style={`--d: ${d}s`}>
+                  <i class:list={['dot dot--s', n === 1 && 'dot--a']}></i>
+                  <span class="st"><i class="b" style="--w: 80%"></i><i class="b b--s" style="--w: 52%"></i></span>
+                  <i class="b b--st" style="--w: 20%"></i>
+                </div>
+              ))}
+              <div class="tot">
+                <i class="b" style="--w: 30%"></i>
+                <i class="tot__v a-gx" style="--d: 0.85s"></i>
+              </div>
+              <span class="pay a-pulse" style="--d: 1.1s">
+                Cobrar
+                <span class="pay__ok a-fd" style="--d: 1.7s">
+                  <svg viewBox="0 0 24 24" focusable="false"><path class="dr a-dr" style="--d: 1.8s" pathLength="100" d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+                </span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 · Inventario -->
+        <section class="pm" style="--o: 1">
+          <header class="pm__h"><b>Inventario</b><span class="tag">En tiempo real</span></header>
+          <div class="pm__c">
+            <div class="cd cd--fill">
+              <div class="rw">
+                <span class="cap cap--2">Producto</span><span class="cap">Existencias</span><span></span>
+              </div>
+              {[
+                { w: '86%', d: 0.1 },
+                { w: '64%', d: 0.2 },
+                { w: '26%', d: 0.3, low: true },
+                { w: '74%', d: 0.4 },
+              ].map((r) => (
+                <div class="rw">
+                  <i class="sq"><svg class="ic" focusable="false"><use href="#pos-i-box"></use></svg></i>
+                  <i class="b" style="--w: 80%"></i>
+                  <span class="trk">
+                    <i class="fill a-gx" style={`--w: ${r.w}; --d: ${r.d}s`}></i>
+                    {r.low && <i class="fill fill--low a-fd" style={`--w: ${r.w}; --d: 0.9s`}></i>}
+                  </span>
+                  {r.low ? <span class="wn a-in" style="--d: 0.9s">Stock bajo</span> : <i class="sd"></i>}
+                </div>
+              ))}
+              <span class="pill pill--rs a-in" style="--d: 1.3s">
+                <svg class="ic ic--s bob" focusable="false"><use href="#pos-i-up"></use></svg>Reabastecer
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3 · Facturación -->
+        <section class="pm" style="--o: 2">
+          <header class="pm__h"><b>Facturación</b><span class="tag">Automática</span></header>
+          <div class="pm__c pm__c--f">
+            <div class="cd cd--fill doc">
+              <div class="ln">
+                <i class="dot"></i>
+                <span class="st"><i class="b" style="--w: 70%"></i><i class="b b--s" style="--w: 46%"></i></span>
+              </div>
+              <span class="rule"></span>
+              {[64, 52, 70].map((w) => (
+                <div class="ln ln--sb"><i class="b" style={`--w: ${w}%`}></i><i class="b b--st" style="--w: 16%"></i></div>
+              ))}
+              <div class="doc__f">
+                <span class="st"><i class="b" style="--w: 70%"></i><i class="b b--s" style="--w: 44%"></i></span>
+                <svg class="qr" viewBox={`0 0 ${N} ${N}`} focusable="false"><path d={qr}></path></svg>
+              </div>
+            </div>
+            <div class="cd cd--fill">
+              <span class="seal"><svg class="ic" focusable="false"><use href="#pos-i-shield"></use></svg>DIAN</span>
+              <span class="cap cap--t">Factura electrónica</span>
+              <span class="stage">
+                <span class="pill pill--run a-out"><i class="spin"></i>Enviando</span>
+                <span class="pill pill--ok a-in" style="--d: 0.9s">
+                  <svg class="ic ic--s" viewBox="0 0 24 24" focusable="false"><path class="dr a-dr" style="--d: 1s" pathLength="100" d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Aceptada
+                </span>
+              </span>
+              <span class="trk"><i class="fill a-gx" style="--w: 100%; --d: 0.15s"></i></span>
+              <i class="b b--s" style="--w: 90%"></i>
+              <i class="b b--s" style="--w: 64%"></i>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 · Estadísticas -->
+        <section class="pm" style="--o: 3">
+          <header class="pm__h"><b>Estadísticas</b><span class="tag">Hoy</span></header>
+          <div class="pm__c pm__c--s">
+            <div class="cd">
+              <span class="cap">Tendencia</span>
+              <svg class="line" viewBox="0 0 100 36" focusable="false">
+                <path class="line__a a-fd" style="--d: 0.5s" d="M0 30L12 26L25 28L38 18L52 21L66 11L80 14L100 4V36H0Z"></path>
+                <path class="line__l a-drl" pathLength="100" d="M0 30L12 26L25 28L38 18L52 21L66 11L80 14L100 4"></path>
+              </svg>
+            </div>
+            <div class="cd">
+              <span class="cap">Categorías</span>
+              <svg class="ring" viewBox="0 0 36 36" focusable="false">
+                <circle class="ring__t" cx="18" cy="18" r="13.5"></circle>
+                <circle class="ring__p a-drl" style="--L: 62" pathLength="100" cx="18" cy="18" r="13.5"></circle>
+                <circle class="ring__a a-drl" style="--L: 24; --d: 0.3s" pathLength="100" cx="18" cy="18" r="13.5"></circle>
+              </svg>
+            </div>
+            <div class="cd cd--wide">
+              <span class="cap">Ventas por día</span>
+              <div class="bars">
+                {barras.map((h, n) => (
+                  <i class="a-gy" style={`--h: ${h}; --d: ${n * 0.07}s`}></i>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 · Reportes -->
+        <section class="pm" style="--o: 4">
+          <header class="pm__h"><b>Reportes</b><span class="tag">Diario</span></header>
+          <div class="pm__c pm__c--r">
+            <span class="cap">Resumen del día</span>
+            <div class="kp">
+              {[
+                { t: 'Ventas', i: 'cart', w: '78%' },
+                { t: 'Facturas', i: 'doc', w: '58%' },
+                { t: 'Stock', i: 'box', w: '68%' },
+              ].map((k, n) => (
+                <div class="cd">
+                  <svg class="ic" focusable="false"><use href={`#pos-i-${k.i}`}></use></svg>
+                  <span class="cap">{k.t}</span>
+                  <i class="b b--st b--l a-gx" style={`--w: ${k.w}; --d: ${0.15 + n * 0.12}s`}></i>
+                  <span class="up">▲<i class="b b--s" style="--w: 50%"></i></span>
+                </div>
+              ))}
+            </div>
+            <div class="cd cd--fill">
+              <div class="ln ln--sb">
+                <span class="ln"><svg class="ic" focusable="false"><use href="#pos-i-report"></use></svg><i class="b" style="--w: 7cqi"></i></span>
+                <span class="pill a-pulse" style="--d: 0.9s">
+                  <svg class="ic ic--s" focusable="false"><use href="#pos-i-down"></use></svg>Exportar PDF
+                </span>
+              </div>
+              {[86, 70, 78].map((w, n) => (
+                <div class="ln a-in" style={`--d: ${0.3 + n * 0.15}s`}>
+                  <i class="dot dot--s"></i>
+                  <i class="b" style={`--w: ${w}%`}></i>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 · Controles -->
+        <section class="pm" style="--o: 5">
+          <header class="pm__h"><b>Controles</b><span class="tag">Seguro</span></header>
+          <div class="pm__c">
+            <div class="cd cd--fill">
+              <span class="cap">Permisos</span>
+              {[
+                { r: 'Cajero', d: 0 },
+                { r: 'Supervisor', d: 0.5 },
+                { r: 'Administrador', d: 0.9 },
+              ].map((u) => (
+                <div class="ln ln--sb">
+                  <span class="ln">
+                    <i class="dot dot--s"></i>
+                    <span class="st"><i class="b" style="--w: 7cqi"></i><span class="cap">{u.r}</span></span>
+                  </span>
+                  <span class="tg">
+                    <i class:list={['ov', u.d > 0 && 'a-fd']} style={`--d: ${u.d}s`}></i>
+                    <i class:list={['kn', u.d > 0 && 'a-knob']} style={`--d: ${u.d}s`}></i>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div class="cd cd--row">
+              <i class="lk"><svg class="ic" focusable="false"><use href="#pos-i-lock"></use></svg></i>
+              <span class="cap cap--t">Cierre de caja</span>
+              <span class="pill pill--ok a-in" style="--d: 1.3s">
+                <svg class="ic ic--s" focusable="false"><use href="#pos-i-check"></use></svg>Cerrada
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjetas flotantes: columna alineada a la derecha de la ventana -->
+  <div class="pos__cards">
+  <div class="fl fl--cloud">
+    <i class="sy">
+      <svg class="ic" focusable="false"><use href="#pos-i-cloud"></use></svg>
+      <span class="sy__b"><svg focusable="false"><use href="#pos-i-sync"></use></svg></span>
+    </i>
+    <span class="fl__t"><b>En la nube</b><span class="fl__s"><i class="bl"></i>Sincronizado</span></span>
+  </div>
+  <div class="fl fl--sum">
+    <span class="fl__row"><b>Resumen</b><span class="up">▲</span></span>
+    <svg class="spark" viewBox="0 0 60 20" focusable="false"><path pathLength="100" d="M0 16L10 12L18 14L28 8L38 10L48 4L60 5"></path></svg>
+  </div>
+  <div class="fl fl--rep">
+    <i class="sq"><svg class="ic" focusable="false"><use href="#pos-i-doc"></use></svg></i>
+    <span class="fl__t"><b>Reporte</b><span class="trk fl__p"><i class="fill" style="--w: 100%"></i></span></span>
+    <svg class="ic dl" focusable="false"><use href="#pos-i-down"></use></svg>
+  </div>
+  <div class="fl fl--who">
+    <i class="av"><svg class="ic" focusable="false"><use href="#pos-i-user"></use></svg></i>
+    <b>Cajero</b>
+    <i class="sd"></i>
+  </div>
+  </div>
+</div>
+
+<script>
+  // Pausa las animaciones fuera de pantalla o con la pestaña oculta.
+  const root = document.querySelector<HTMLElement>('[data-pos-visual]');
+  if (root) {
+    let visible = true;
+    const sync = () => root.toggleAttribute('data-paused', !visible || document.hidden);
+    new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting;
+      sync();
+    }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+  }
+</script>
+
+<style>
+  .pos {
+    position: relative;
+    isolation: isolate;
+    inline-size: 100%;
+    max-inline-size: 34rem;
+    aspect-ratio: 600 / 552;
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+
+  /* ---------- Fondo ---------- */
+  .pos__grid {
+    position: absolute;
+    inset: 2%;
+    z-index: -3;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--pc-border-strong) 38%, transparent) 1px, transparent 1.6px);
+    background-size: 5cqi 5cqi;
+    mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+  }
+  .pos__glow {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+    background:
+      radial-gradient(46% 46% at 42% 46%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 75%),
+      radial-gradient(40% 40% at 86% 12%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 75%),
+      radial-gradient(40% 40% at 14% 92%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 75%);
+  }
+  .pos__defs {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+  }
+
+  /* ---------- Ventana (cristal) ---------- */
+  .pos__panel {
+    position: absolute;
+    border: 1px solid transparent;
+    border-radius: 3.4cqi;
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--pc-primary) 7%, var(--pc-surface)), var(--pc-surface) 65%) padding-box,
+      var(--pc-grad-edge) border-box;
+    box-shadow:
+      0 3cqi 6cqi -3cqi color-mix(in srgb, var(--pc-primary) 45%, transparent),
+      0 0.6cqi 1.4cqi -0.6cqi color-mix(in srgb, var(--pc-fg) 18%, transparent);
+  }
+  .pos__win {
+    inset-inline-start: 0;
+    inset-block-start: 8%;
+    inline-size: 70%;
+    block-size: 84%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--pc-fg);
+    font-size: clamp(0.625rem, 2cqi, 0.75rem);
+    line-height: 1.2;
+    --h: 8.6cqi;
+    /*
+     * Presupuesto de la barra lateral (peor caso: etiqueta "Estadísticas" = 12 letras,
+     * ~0.6em por letra en negrita = 7.2em; "Facturación" = 11 letras es menor).
+     * Ancho de columna = relleno de <nav> (2 × 1.2cqi) + borde (1px)
+     *   + relleno izq. del ítem (2cqi, incluye la barra de acento de 0.6cqi)
+     *   + icono (--ic) + separación (1.4cqi) + etiqueta (7.2em) + relleno der. (0.7rem).
+     * Con font-size = clamp(10px, 2cqi, 12px):
+     *   contenedor 544px → 78.3 + 19.6 + 7.6 + 10.9 + 11.2 + 13.1 + 1 ≈ 142px (≈26cqi)
+     *   contenedor 416px → 72 + 15 + 5.8 + 8.3 + 11.2 + 10 + 1 ≈ 123px (≈29.6cqi)
+     * El resaltado (.pos__hl) ocupa todo el ancho interno de la lista; el relleno derecho
+     * tras la etiqueta más larga es ≥ 0.7rem (11px) más la holgura de 7.2em vs ~6.2em real.
+     * Panel principal restante (544px): 70% × 544 − 142 ≈ 239px; menos 2 × 2.2cqi de
+     * márgenes (≈ 24px) ≈ 215px útiles (antes 247px con la ventana al 78%). Con la ventana
+     * al 70% se reducen los contenidos (no la barra lateral): columnas de Inventario,
+     * tarjetas de Reportes y Facturación, y etiquetas laterales ocultas en ≤ 30rem.
+     * Contenedor 432px: nav ≈ 125px, panel ≈ 158px útiles.
+     */
+    --ic: clamp(14px, 3.6cqi, 20px);
+    --nav-w: calc(7.2em + var(--ic) + 1.4cqi + 2cqi + 0.7rem + 2.4cqi + 1px);
+  }
+  .pos__top {
+    display: flex;
+    align-items: center;
+    gap: 1cqi;
+    block-size: 6cqi;
+    padding-inline: 2.4cqi;
+    border-block-end: 1px solid var(--pc-border);
+    background: var(--pc-surface-alt);
+  }
+  .pos__top > i {
+    inline-size: 1.4cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--pc-border-strong);
+    opacity: 0.55;
+  }
+  .pos__top > .b {
+    margin-inline: auto;
+    block-size: 2cqi;
+  }
+  .pos__body {
+    flex: 1;
+    min-block-size: 0;
+    display: grid;
+    grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  }
+
+  /* ---------- Barra lateral ---------- */
+  .pos__nav {
+    padding: 2cqi 1.2cqi;
+    border-inline-end: 1px solid var(--pc-border);
+    background: color-mix(in srgb, var(--pc-surface-alt) 60%, var(--pc-surface));
+  }
+  .pos__list {
+    position: relative;
+  }
+  .pos__hl {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: var(--h);
+    border-radius: 1.4cqi;
+    border-inline-start: 0.6cqi solid var(--pc-accent);
+    background: color-mix(in srgb, var(--pc-primary) 16%, var(--pc-surface));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--pc-primary) 30%, transparent);
+  }
+  .pos__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.4cqi;
+    block-size: var(--h);
+    padding-inline: 2cqi 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pos__item b {
+    font-weight: inherit;
+  }
+
+  /* ---------- Panel principal ---------- */
+  .pos__main {
+    position: relative;
+    min-inline-size: 0;
+  }
+  .pm {
+    position: absolute;
+    inset: 2.4cqi 2.2cqi;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 1.6cqi;
+    overflow: hidden;
+    opacity: 0;
+  }
+  .pm--first {
+    opacity: 1;
+  }
+  .pm__h {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1cqi;
+  }
+  .pm__h b {
+    font-size: clamp(0.6875rem, 2.5cqi, 0.875rem);
+  }
+  .pm__c {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4cqi;
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+  .pm__c--v,
+  .pm__c--f {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 1.6cqi;
+  }
+  .pm__c--f {
+    grid-template-columns: 0.9fr 1fr;
+  }
+  .pm__c--f .cd {
+    padding: 1.4cqi;
+  }
+  .stage .pill {
+    padding-inline: 0.7em;
+    gap: 0.45em;
+  }
+  .pm__c--s {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 1.4cqi;
+  }
+  .pm__c--r > .cd--fill {
+    flex: 1;
+  }
+
+  /* ---------- Piezas reutilizables ---------- */
+  .b {
+    display: block;
+    inline-size: var(--w, 100%);
+    block-size: 1.1cqi;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--pc-border-strong) 45%, transparent);
+  }
+  .b--s {
+    opacity: 0.6;
+  }
+  .b--st {
+    background: color-mix(in srgb, var(--pc-border-strong) 80%, transparent);
+  }
+  .b--l {
+    block-size: 1.6cqi;
+    transform-origin: left;
+  }
+  .cap {
+    color: var(--pc-fg-muted);
+    font-size: clamp(0.625rem, 1.9cqi, 0.75rem);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .cap--2 {
+    grid-column: span 2;
+  }
+  .cap--t {
+    color: var(--pc-fg);
+    white-space: normal;
+  }
+  .tag {
+    padding: 0.25em 0.8em;
+    border: 1px solid var(--pc-border);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--pc-accent) 12%, var(--pc-surface));
+    font-size: clamp(0.625rem, 1.9cqi, 0.75rem);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cd {
+    display: flex;
+    flex-direction: column;
+    gap: 1.3cqi;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 1.8cqi;
+    border: 1px solid var(--pc-border);
+    border-radius: 1.8cqi;
+    background: var(--pc-surface-alt);
+  }
+  .cd--fill {
+    justify-content: space-between;
+  }
+  .cd--wide {
+    grid-column: 1 / -1;
+  }
+  .cd--row {
+    flex-direction: row;
+    align-items: center;
+    gap: 1.6cqi;
+  }
+  .cd--row .cap--t {
+    flex: 1;
+  }
+  .dot {
+    flex: none;
+    inline-size: 4cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pc-primary), var(--pc-accent));
+  }
+  .dot--a {
+    background: var(--pc-accent);
+  }
+  .dot--s {
+    inline-size: 2.8cqi;
+  }
+  .ic {
+    flex: none;
+    inline-size: clamp(14px, 3.6cqi, 20px);
+    aspect-ratio: 1;
+    color: var(--pc-accent);
+  }
+  .ic--s {
+    inline-size: clamp(11px, 2.4cqi, 14px);
+    color: currentColor;
+  }
+  .sq {
+    display: grid;
+    place-items: center;
+    inline-size: 5cqi;
+    aspect-ratio: 1;
+    border-radius: 1.2cqi;
+    background: color-mix(in srgb, var(--pc-primary) 12%, var(--pc-surface));
+    border: 1px solid var(--pc-border);
+  }
+  .ln {
+    display: flex;
+    align-items: center;
+    gap: 1.2cqi;
+    min-inline-size: 0;
+  }
+  .ln--sb {
+    justify-content: space-between;
+  }
+  .st {
+    flex: 1;
+    display: grid;
+    gap: 0.7cqi;
+    min-inline-size: 0;
+  }
+  .sd {
+    flex: none;
+    inline-size: 2.2cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--pc-success);
+    justify-self: end;
+  }
+  .up {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8cqi;
+    color: var(--pc-success);
+    font-size: clamp(0.625rem, 1.9cqi, 0.75rem);
+    font-weight: 700;
+  }
+  .up .b {
+    flex: 1;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    align-self: flex-start;
+    padding: 0.35em 0.9em;
+    border: 1px solid var(--pc-border);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--pc-primary) 12%, var(--pc-surface));
+    color: var(--pc-fg);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill--ok {
+    border-color: transparent;
+    background: var(--pc-success);
+    color: var(--pc-on-success);
+  }
+  .pill--rs {
+    margin-block-start: auto;
+    background: color-mix(in srgb, var(--pc-accent) 14%, var(--pc-surface));
+  }
+  .wn {
+    justify-self: end;
+    padding: 0.25em 0.7em;
+    border-radius: 99px;
+    background: var(--pc-warning);
+    color: var(--pc-on-warning);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .trk {
+    position: relative;
+    display: block;
+    block-size: 1.5cqi;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--pc-border-strong) 28%, transparent);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    inline-size: var(--w);
+    block-size: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--pc-primary), var(--pc-accent));
+    transform-origin: left;
+  }
+  .fill--low {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--pc-warning);
+  }
+  .rw {
+    display: grid;
+    grid-template-columns: 4.2cqi 7cqi 1fr 13.5cqi;
+    align-items: center;
+    gap: 1cqi;
+  }
+
+  .rw .sq {
+    inline-size: 100%;
+  }
+
+  /* Ventas */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 1.2cqi;
+    min-inline-size: 0;
+  }
+  .tile {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 1cqi;
+    border: 1px solid var(--pc-border);
+    border-radius: 1.4cqi;
+    background: var(--pc-surface);
+  }
+  .tile .b {
+    margin: 0;
+  }
+  .hit {
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--pc-accent);
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--pc-accent) 22%, transparent);
+    opacity: 0;
+  }
+  .ln.a-in .dot--s {
+    inline-size: 2.8cqi;
+  }
+  .tot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block-start: 1.2cqi;
+    border-block-start: 1px dashed var(--pc-border-strong);
+    margin-block-start: auto;
+  }
+  .tot__v {
+    inline-size: 38%;
+    block-size: 2cqi;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--pc-primary), var(--pc-accent));
+    transform-origin: right;
+  }
+  .pay {
+    position: relative;
+    display: grid;
+    place-items: center;
+    block-size: 5.6cqi;
+    border-radius: 99px;
+    background: linear-gradient(135deg, var(--pc-primary), var(--pc-accent));
+    color: var(--pc-on-primary);
+    font-size: clamp(0.6875rem, 2.3cqi, 0.8125rem);
+    font-weight: 800;
+  }
+  .pay__ok {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: var(--pc-success);
+    color: var(--pc-on-success);
+    opacity: 0;
+  }
+  .pay__ok svg {
+    inline-size: 4.4cqi;
+    aspect-ratio: 1;
+  }
+  .dr {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+  }
+
+  /* Facturación */
+  .rule {
+    border-block-start: 1px solid var(--pc-border);
+  }
+  .doc__f {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.6cqi;
+    margin-block-start: auto;
+  }
+  .qr {
+    flex: none;
+    inline-size: 10.5cqi;
+    aspect-ratio: 1;
+    padding: 0.7cqi;
+    border: 1px solid var(--pc-border);
+    border-radius: 0.8cqi;
+    background: var(--pc-surface);
+    fill: var(--pc-fg);
+    shape-rendering: crispEdges;
+  }
+  .seal {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.5em;
+    padding: 0.3em 0.9em 0.3em 0.6em;
+    border-radius: 99px;
+    background: linear-gradient(135deg, var(--pc-primary), var(--pc-accent));
+    color: var(--pc-on-primary);
+    font-size: clamp(0.6875rem, 2.3cqi, 0.8125rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+  .seal .ic {
+    color: currentColor;
+  }
+  .stage {
+    position: relative;
+    display: block;
+    block-size: 6cqi;
+  }
+  .stage .pill {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+  }
+  .spin {
+    inline-size: 1.2em;
+    aspect-ratio: 1;
+    border: 2px solid color-mix(in srgb, var(--pc-accent) 30%, transparent);
+    border-block-start-color: var(--pc-accent);
+    border-radius: 50%;
+  }
+
+  /* Estadísticas */
+  .line {
+    inline-size: 100%;
+    aspect-ratio: 100 / 36;
+    overflow: visible;
+  }
+  .line__a {
+    fill: color-mix(in srgb, var(--pc-primary) 16%, transparent);
+  }
+  .line__l {
+    fill: none;
+    stroke: var(--pc-primary);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    vector-effect: non-scaling-stroke;
+  }
+  .ring {
+    inline-size: min(100%, 15cqi);
+    aspect-ratio: 1;
+    align-self: center;
+    transform: rotate(-90deg);
+  }
+  .ring circle {
+    fill: none;
+    stroke-width: 5;
+  }
+  .ring__t {
+    stroke: color-mix(in srgb, var(--pc-border-strong) 28%, transparent);
+  }
+  .ring__p {
+    stroke: var(--pc-primary);
+    stroke-dasharray: var(--L) 100;
+  }
+  .ring__a {
+    stroke: var(--pc-accent);
+    stroke-dasharray: var(--L) 100;
+    transform-origin: center;
+    transform: rotate(223deg);
+  }
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.4cqi;
+    min-block-size: 14cqi;
+  }
+  .bars i {
+    flex: 1;
+    block-size: calc(var(--h) * 0.15cqi);
+    border-radius: 0.8cqi 0.8cqi 0.2cqi 0.2cqi;
+    background: linear-gradient(180deg, var(--pc-accent), var(--pc-primary));
+    transform-origin: bottom;
+  }
+
+  /* Reportes */
+  .kp {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1cqi;
+  }
+  .kp .cd {
+    gap: 0.9cqi;
+    padding: 1.2cqi;
+  }
+
+  /* Controles */
+  .tg {
+    position: relative;
+    flex: none;
+    inline-size: 6.6cqi;
+    block-size: 3.4cqi;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--pc-border-strong) 40%, transparent);
+  }
+  .tg .ov {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--pc-accent);
+  }
+  .tg .kn {
+    position: absolute;
+    inset-block: 0.4cqi;
+    inset-inline-start: 0.4cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--pc-surface);
+    transform: translateX(3.2cqi);
+  }
+  .lk {
+    display: grid;
+    place-items: center;
+    inline-size: 7cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pc-primary), var(--pc-accent));
+  }
+  .lk .ic {
+    color: var(--pc-on-primary);
+  }
+
+  /* ---------- Tarjetas flotantes ---------- */
+  /*
+   * Columna de 4 tarjetas: mismo ancho (26%), mismo borde izquierdo (72.5%), misma altura
+   * (flex: 1) y separación amplia (max(1rem, 4.5cqi) ≈ 24px). Alineada en vertical con la
+   * ventana (8% → 92%). La ventana termina en 70%: queda un hueco de 2.5cqi (≈ 14px) sin
+   * solape, que cruza un conector corto (::before) con un punto de luz (::after).
+   * El panel principal ya no necesita margen extra a la derecha (márgenes simétricos).
+   * Flotación 1.1cqi (≈ 6px) < gap/2 (≥ 0.5rem): las tarjetas nunca se tocan.
+   * Todo el movimiento es transform / translate / opacity: sin cambios de layout.
+   */
+  .pos {
+    overflow-x: clip; /* la entrada desde la derecha no genera scroll horizontal */
+  }
+  .pos__cards {
+    position: absolute;
+    inset-inline-start: 72.5%;
+    inset-block: 8%;
+    inline-size: 26%;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: max(1rem, 4.5cqi);
+  }
+  .fl {
+    position: relative;
+    flex: 1 1 0;
+    min-block-size: 0;
+    min-inline-size: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.4cqi;
+    padding: 1.4cqi 1.6cqi;
+    border: 1px solid var(--pc-border);
+    border-radius: 2.4cqi;
+    background: color-mix(in srgb, var(--pc-surface) 90%, transparent);
+    color: var(--pc-fg);
+    font-size: clamp(0.625rem, 2cqi, 0.75rem);
+    line-height: 1.2;
+    box-shadow: 0 1.4cqi 2.6cqi -1.2cqi color-mix(in srgb, var(--pc-primary) 50%, transparent);
+  }
+  .fl b {
+    font-weight: 700;
+  }
+  .fl__t {
+    display: grid;
+    gap: 0.5cqi;
+    min-inline-size: 0;
+  }
+  .fl__t span {
+    color: var(--pc-fg-muted);
+    font-size: clamp(0.5625rem, 1.8cqi, 0.6875rem);
+    white-space: nowrap;
+  }
+  .fl__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .fl--sum {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .fl--rep .ic:last-child {
+    margin-inline-start: auto;
+  }
+  .fl--who .sd {
+    margin-inline-start: auto;
+  }
+  .sy,
+  .av {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 5.4cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pc-primary), var(--pc-accent));
+  }
+  .sy .ic,
+  .av .ic {
+    color: var(--pc-on-primary);
+  }
+  .sy::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--pc-accent);
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .spark {
+    inline-size: 100%;
+    aspect-ratio: 60 / 20;
+    overflow: visible;
+  }
+  .spark path {
+    fill: none;
+    stroke: var(--pc-accent);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Conector tarjeta → ventana (hueco de 2.5cqi) y punto de luz */
+  .fl::before,
+  .fl::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 100%;
+    inset-block-start: 50%;
+  }
+  .fl::before {
+    inline-size: 2.5cqi;
+    block-size: 2px;
+    margin-block-start: -1px;
+    background: linear-gradient(90deg, var(--pc-border-strong), color-mix(in srgb, var(--pc-accent) 70%, transparent));
+  }
+  .fl::after {
+    inline-size: 1.1cqi;
+    aspect-ratio: 1;
+    margin-block-start: -0.55cqi;
+    border-radius: 50%;
+    background: var(--pc-accent);
+    opacity: 0;
+  }
+  .fl--cloud { --k: 0; --fd: 5.5s; --fo: 0s; }
+  .fl--sum { --k: 1; --fd: 7s; --fo: -2s; }
+  .fl--rep { --k: 2; --fd: 8s; --fo: -4s; }
+  .fl--who { --k: 3; --fd: 6.5s; --fo: -1s; }
+
+  /* Micro-detalles de cada tarjeta */
+  .sy__b {
+    position: absolute;
+    inset-inline-end: -0.7cqi;
+    inset-block-end: -0.7cqi;
+    display: grid;
+    place-items: center;
+    inline-size: 2.8cqi;
+    aspect-ratio: 1;
+    border: 1px solid var(--pc-accent);
+    border-radius: 50%;
+    background: var(--pc-surface);
+    color: var(--pc-accent);
+  }
+  .sy__b svg {
+    inline-size: 70%;
+    aspect-ratio: 1;
+  }
+  .fl__s {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8cqi;
+  }
+  .bl {
+    flex: none;
+    inline-size: 1.2cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--pc-success);
+  }
+  .fl__p {
+    inline-size: 9cqi;
+  }
+  .fl--who .sd {
+    position: relative;
+  }
+  .fl--who .sd::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--pc-success);
+    opacity: 0;
+  }
+  .av::after {
+    content: '';
+    position: absolute;
+    inset: -0.5cqi;
+    border: 2px solid var(--pc-accent);
+    border-radius: 50%;
+    opacity: 0.35;
+  }
+
+  /* ---------- Animación: línea de tiempo de 14 s ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    /* Barra lateral y paneles comparten reloj: el panel i arranca en i × 14/6 s. */
+    .pos__hl {
+      animation: pos-hl 14s ease-in-out infinite;
+    }
+    .pm {
+      animation: pos-panel 14s ease-in-out calc(var(--o) * 2.3333s) infinite backwards;
+    }
+
+    /* Elementos internos: arrancan con su panel + un desfase propio (--d). */
+    :is(.a-in, .a-fd, .a-gx, .a-gy, .a-dr, .a-drl, .a-out, .a-tap, .a-hit, .a-pulse, .a-knob) {
+      animation-duration: 14s;
+      animation-delay: calc(var(--o, 0) * 2.3333s + var(--d, 0s));
+      animation-timing-function: ease-out;
+      animation-iteration-count: infinite;
+      animation-fill-mode: backwards;
+    }
+    .a-in {
+      animation-name: pos-in;
+    }
+    .a-fd {
+      animation-name: pos-fade;
+    }
+    .a-gx {
+      animation-name: pos-gx;
+    }
+    .a-gy {
+      animation-name: pos-gy;
+    }
+    .a-dr {
+      animation-name: pos-draw;
+    }
+    .a-drl {
+      animation-name: pos-drawl;
+    }
+    .a-out {
+      animation-name: pos-out;
+    }
+    .a-tap {
+      animation-name: pos-tap;
+    }
+    .a-hit {
+      animation-name: pos-hit;
+    }
+    .a-pulse {
+      animation-name: pos-pulse;
+      animation-timing-function: ease-in-out;
+    }
+    .a-knob {
+      animation-name: pos-knob;
+    }
+    .tile.a-tap {
+      animation-timing-function: ease-in-out;
+    }
+    .tile.a-tap .a-hit {
+      animation-delay: calc(var(--o, 0) * 2.3333s + var(--d, 0s));
+    }
+
+    /* Tarjetas: entrada escalonada (una vez) + flotación propia de cada una. */
+    .fl {
+      animation:
+        pos-float var(--fd, 6s) ease-in-out var(--fo, 0s) infinite,
+        pos-enter 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.2s + var(--k, 0) * 0.16s) backwards;
+    }
+    .fl::after {
+      animation: pos-link 4.8s ease-in-out calc(1s + var(--k, 0) * 0.9s) infinite;
+    }
+    .sy::after {
+      animation: pos-ring 2.4s ease-out infinite;
+    }
+    .sy > .ic {
+      animation: pos-cloud 3.2s ease-in-out infinite;
+    }
+    .sy__b svg {
+      animation: pos-turn 3.2s ease-in-out infinite;
+    }
+    .bl {
+      animation: pos-blink 1.8s ease-in-out infinite;
+    }
+    .fl--sum .up {
+      animation: pos-tick 2.6s ease-in-out infinite;
+    }
+    .spark path {
+      animation: pos-spark 5s ease-in-out infinite;
+    }
+    .dl {
+      animation: pos-dl 2.6s ease-in-out infinite;
+    }
+    .fl__p .fill {
+      animation: pos-prog 3.4s ease-in-out infinite;
+    }
+    .fl--who .sd::after {
+      animation: pos-dot 2s ease-out infinite;
+    }
+    .av::after {
+      animation: pos-breathe 3.6s ease-in-out infinite;
+    }
+    .bob {
+      animation: pos-bob 1.2s ease-in-out infinite;
+    }
+    .spin {
+      animation: pos-spin 0.9s linear infinite;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .fl {
+        transition:
+          transform 0.25s ease,
+          box-shadow 0.25s ease,
+          border-color 0.25s ease;
+      }
+      .fl:hover {
+        transform: translateY(-0.6cqi) scale(1.03);
+        border-color: var(--pc-accent);
+        box-shadow: 0 1.8cqi 3cqi -1.2cqi color-mix(in srgb, var(--pc-primary) 65%, transparent);
+      }
+    }
+
+    .pos[data-paused] :is(*, *::before, *::after) {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes pos-hl {
+    0%,
+    14.2% {
+      transform: translateY(0);
+    }
+    16.7%,
+    30.9% {
+      transform: translateY(100%);
+    }
+    33.4%,
+    47.6% {
+      transform: translateY(200%);
+    }
+    50%,
+    64.2% {
+      transform: translateY(300%);
+    }
+    66.7%,
+    80.9% {
+      transform: translateY(400%);
+    }
+    83.4%,
+    97.4% {
+      transform: translateY(500%);
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+  @keyframes pos-panel {
+    0% {
+      opacity: 0;
+      transform: translateX(2.5cqi);
+    }
+    2.6%,
+    15.4% {
+      opacity: 1;
+      transform: none;
+    }
+    18%,
+    100% {
+      opacity: 0;
+      transform: translateX(-2.5cqi);
+    }
+  }
+  @keyframes pos-in {
+    0% {
+      opacity: 0;
+      transform: translateY(1cqi);
+    }
+    2%,
+    20% {
+      opacity: 1;
+      transform: none;
+    }
+    21%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes pos-fade {
+    0% {
+      opacity: 0;
+    }
+    3%,
+    20% {
+      opacity: 1;
+    }
+    21%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes pos-out {
+    0%,
+    5% {
+      opacity: 1;
+    }
+    7%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes pos-gx {
+    0% {
+      transform: scaleX(0);
+    }
+    4%,
+    20% {
+      transform: scaleX(1);
+    }
+    21%,
+    100% {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes pos-gy {
+    0% {
+      transform: scaleY(0);
+    }
+    4%,
+    20% {
+      transform: scaleY(1);
+    }
+    21%,
+    100% {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes pos-draw {
+    0% {
+      stroke-dashoffset: 100;
+    }
+    3%,
+    20% {
+      stroke-dashoffset: 0;
+    }
+    21%,
+    100% {
+      stroke-dashoffset: 100;
+    }
+  }
+  @keyframes pos-drawl {
+    0% {
+      stroke-dashoffset: var(--L, 100);
+    }
+    8%,
+    20% {
+      stroke-dashoffset: 0;
+    }
+    21%,
+    100% {
+      stroke-dashoffset: var(--L, 100);
+    }
+  }
+  @keyframes pos-tap {
+    0%,
+    6%,
+    100% {
+      transform: scale(1);
+    }
+    2.5% {
+      transform: scale(0.92);
+    }
+  }
+  @keyframes pos-hit {
+    0%,
+    6%,
+    100% {
+      opacity: 0;
+    }
+    2.5% {
+      opacity: 1;
+    }
+  }
+  @keyframes pos-pulse {
+    0%,
+    12%,
+    100% {
+      transform: scale(1);
+    }
+    3%,
+    9% {
+      transform: scale(1.06);
+    }
+  }
+  @keyframes pos-knob {
+    0% {
+      transform: translateX(0);
+    }
+    3%,
+    20% {
+      transform: translateX(3.2cqi);
+    }
+    21%,
+    100% {
+      transform: translateX(0);
+    }
+  }
+  @keyframes pos-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -1.1cqi;
+    }
+  }
+  @keyframes pos-enter {
+    from {
+      opacity: 0;
+      transform: translateX(16cqi);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pos-link {
+    0%,
+    55%,
+    100% {
+      opacity: 0;
+      transform: translateX(0);
+    }
+    8% {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    40% {
+      opacity: 1;
+      transform: translateX(-1.4cqi);
+    }
+    48% {
+      opacity: 0;
+      transform: translateX(-1.4cqi);
+    }
+  }
+  @keyframes pos-cloud {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.15);
+    }
+  }
+  @keyframes pos-turn {
+    0%,
+    30% {
+      transform: rotate(0);
+    }
+    70%,
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes pos-blink {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.25;
+      transform: scale(0.7);
+    }
+  }
+  @keyframes pos-tick {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+    75% {
+      transform: translateY(-0.7cqi);
+    }
+    88% {
+      transform: translateY(0.1cqi);
+    }
+  }
+  @keyframes pos-dl {
+    0%,
+    55%,
+    100% {
+      transform: translateY(0);
+    }
+    65% {
+      transform: translateY(0.9cqi);
+    }
+    75% {
+      transform: translateY(-0.3cqi);
+    }
+    85% {
+      transform: translateY(0.5cqi);
+    }
+  }
+  @keyframes pos-prog {
+    0% {
+      transform: scaleX(0);
+      opacity: 1;
+    }
+    70%,
+    88% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
+  }
+  @keyframes pos-dot {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    80%,
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+  @keyframes pos-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.35;
+    }
+    50% {
+      transform: scale(1.22);
+      opacity: 0.8;
+    }
+  }
+  @keyframes pos-ring {
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    80%,
+    100% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  @keyframes pos-spark {
+    0% {
+      stroke-dashoffset: 100;
+      opacity: 1;
+    }
+    50%,
+    88% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+  @keyframes pos-bob {
+    0%,
+    100% {
+      transform: translateY(1px);
+    }
+    50% {
+      transform: translateY(-2px);
+    }
+  }
+  @keyframes pos-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ---------- Contenedor medio: ventana al 70%, se ocultan las etiquetas del encabezado ---------- */
+  @container (max-width: 30rem) {
+    .pm__h .tag {
+      display: none;
+    }
+    .kp .cap {
+      font-size: clamp(0.5625rem, 1.7cqi, 0.75rem);
+    }
+  }
+
+  /* ---------- Contenedor estrecho: sin tarjetas flotantes ni rótulos laterales ---------- */
+  @container (max-width: 26rem) {
+    .pos__cards {
+      display: none;
+    }
+    .pos__win {
+      inset-inline-start: 0;
+      inset-block-start: 2%;
+      inline-size: 100%;
+      block-size: 96%;
+      --h: 9cqi;
+      --nav-w: 13cqi;
+    }
+    .pos__body {
+      grid-template-columns: 13cqi minmax(0, 1fr);
+    }
+    .pos__nav {
+      padding-inline: 0.8cqi;
+    }
+    .pos__item {
+      justify-content: center;
+      padding-inline: 0;
+    }
+    .pos__item b {
+      display: none;
+    }
+    .pm {
+      inset: 2.4cqi 2.6cqi;
+    }
+    .pm__h .tag {
+      display: block;
+    }
+  }
+
+  /* ---------- Colores forzados ---------- */
+  @media (forced-colors: active) {
+    .pos__grid,
+    .pos__glow {
+      display: none;
+    }
+    .pos__panel,
+    .fl,
+    .cd,
+    .tile,
+    .tag,
+    .pill,
+    .wn,
+    .qr {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: none;
+    }
+    .pos__hl {
+      background: Highlight;
+      border-color: Highlight;
+    }
+    .b,
+    .dot,
+    .fill,
+    .tot__v,
+    .bars i,
+    .sd,
+    .bl,
+    .av,
+    .sy,
+    .lk,
+    .sq {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    .pay,
+    .pay__ok,
+    .seal {
+      forced-color-adjust: none;
+      background: ButtonText;
+      color: ButtonFace;
+    }
+    .ic {
+      color: CanvasText;
+    }
+    .fl::before,
+    .fl::after,
+    .fl--who .sd::after {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    .sy .ic,
+    .av .ic,
+    .lk .ic {
+      color: Canvas;
+    }
+    .line__l,
+    .spark path,
+    .ring circle {
+      stroke: CanvasText;
+    }
+    .line__a {
+      fill: none;
+    }
+    .qr {
+      fill: CanvasText;
+    }
+  }
+</style>

@@ -1,0 +1,448 @@
+---
+/**
+ * Formulario_Contacto (Req. 10, 13.3, 13.7).
+ *
+ * HTML nativo con `method="post" action="/api/leads"`: sin JavaScript se envía
+ * con un POST estándar y el Servicio_Leads responde con una redirección
+ * (Req. 10.11). La isla `src/scripts/contact-form.ts` mejora el formulario:
+ * - Valida con `validateLead`, las mismas reglas del Servicio_Leads, y las
+ *   aplica como validez personalizada (`setCustomValidity`), de modo que
+ *   `:user-invalid` muestra el error solo después de que el Visitante edita y
+ *   abandona el campo (Req. 10.4).
+ * - Sincroniza `aria-invalid` y `aria-describedby` con `:user-invalid`, anuncia
+ *   los errores en una región viva y, al enviar con errores, mueve el foco al
+ *   primer campo inválido (Req. 10.6).
+ * - Envía con `fetch` (límite de 15 s), deshabilita el botón con un indicador
+ *   de progreso, muestra la confirmación o el error con WhatsApp como canal
+ *   alternativo y registra `lead_enviado` (Req. 10.7–10.9, 13.3).
+ * - Precarga `interes` y `producto` desde la URL con `readPrefill` (Req. 10.10).
+ *
+ * Contratos:
+ * - El `<form>` lleva `data-contact-form` (lo observa el Boton_WhatsApp,
+ *   Req. 12.5) y su `id` (por defecto `formulario`) es el ancla a la que vuelve
+ *   la redirección del envío sin JavaScript.
+ * - Clave pública de Turnstile: `PUBLIC_TURNSTILE_SITE_KEY`; sin ella se usa
+ *   la clave de prueba de Cloudflare que siempre aprueba.
+ *
+ * Requisitos: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 13.3, 13.7
+ */
+import { businessLines } from '../config/site';
+import { LEAD_FIELD_LABELS, successMessage } from '../lib/contact-form';
+import {
+  LEAD_ERROR_MESSAGES,
+  LEAD_INTERESTS,
+  LEAD_INTEREST_LABELS,
+  TURNSTILE_FIELD,
+  type LeadInterest,
+} from '../lib/lead-validation';
+import { externalLinkAttrs } from '../lib/links';
+import { buildWhatsAppLinkFor } from '../lib/whatsapp';
+
+interface Props {
+  /** `id` del formulario y prefijo de los `id` de sus campos. */
+  id?: string;
+  /** Interés preseleccionado al renderizar (la URL lo puede sustituir). */
+  interes?: LeadInterest;
+  /** Producto preseleccionado al renderizar. */
+  producto?: string;
+  /** Página de origen; por defecto, la ruta de la página actual. */
+  paginaOrigen?: string;
+  class?: string;
+}
+
+const { id = 'formulario', interes, producto, paginaOrigen = Astro.url.pathname, class: className } = Astro.props;
+
+/** Clave de prueba de Turnstile que siempre aprueba (solo para desarrollo y vistas previas). */
+const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA';
+const turnstileSiteKey: string =
+  (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined)?.trim() || TURNSTILE_TEST_SITE_KEY;
+
+const ids = {
+  nombre: `${id}-nombre`,
+  negocio: `${id}-negocio`,
+  email: `${id}-email`,
+  celular: `${id}-celular`,
+  ciudad: `${id}-ciudad`,
+  interes: `${id}-interes`,
+  producto: `${id}-producto`,
+  mensaje: `${id}-mensaje`,
+  autorizacionDatos: `${id}-autorizacion`,
+};
+const errorId = (campo: keyof typeof ids) => `${ids[campo]}-error`;
+const hintId = (campo: keyof typeof ids) => `${ids[campo]}-hint`;
+
+const linea = businessLines.find((l) => l.id === interes);
+const whatsappHref = buildWhatsAppLinkFor(linea ? { tipo: 'linea', linea: linea.id } : { tipo: 'general' });
+const whatsappAttrs = externalLinkAttrs(whatsappHref, true);
+
+const politicaHref = '/legal/politica-de-datos';
+const politicaAttrs = externalLinkAttrs(politicaHref, true);
+
+const labelClass = 'block font-semibold text-fg';
+const hintClass = 'block text-sm text-fg-muted';
+const controlClass =
+  'control block w-full rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-fg placeholder:text-fg-muted';
+const whatsappLinkClass =
+  'inline-flex min-h-11 items-center gap-2 rounded-full bg-success px-5 py-2.5 font-semibold text-on-success no-underline hover:text-on-success';
+---
+
+<div class:list={['contact-form', className]} data-contact-form-root>
+  <form
+    id={id}
+    method="post"
+    action="/api/leads"
+    class="grid gap-6"
+    data-contact-form
+    aria-describedby={`${id}-obligatorios`}
+  >
+    <p id={`${id}-obligatorios`} class="text-sm text-fg-muted">
+      Los campos marcados con <span aria-hidden="true">*</span><span class="sr-only">asterisco</span> son obligatorios.
+    </p>
+
+    <div class="field grid gap-1.5">
+      <label for={ids.nombre} class={labelClass}>
+        {LEAD_FIELD_LABELS.nombre} <span aria-hidden="true" class="text-error">*</span>
+      </label>
+      <input
+        id={ids.nombre}
+        name="nombre"
+        type="text"
+        required
+        maxlength="100"
+        autocomplete="name"
+        enterkeyhint="next"
+        class={controlClass}
+        data-campo="nombre"
+        data-error={errorId('nombre')}
+      />
+      <p id={errorId('nombre')} class="field-error">
+        <svg role="img" aria-label="Error" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+        <span data-error-text>{LEAD_ERROR_MESSAGES.nombre}</span>
+      </p>
+    </div>
+
+    <div class="field grid gap-1.5">
+      <label for={ids.negocio} class={labelClass}>{LEAD_FIELD_LABELS.negocio}</label>
+      <input
+        id={ids.negocio}
+        name="negocio"
+        type="text"
+        maxlength="120"
+        autocomplete="organization"
+        enterkeyhint="next"
+        class={controlClass}
+        data-campo="negocio"
+      />
+    </div>
+
+    <fieldset class="contact-group grid gap-4 sm:grid-cols-2" aria-describedby={`${id}-contacto-hint`}>
+      <legend class="mb-1.5 font-semibold text-fg">
+        ¿Cómo te contactamos? <span aria-hidden="true" class="text-error">*</span>
+      </legend>
+      <p id={`${id}-contacto-hint`} class:list={[hintClass, '-mt-2 sm:col-span-2']}>
+        Escribe tu correo, tu celular o ambos.
+      </p>
+
+      <div class="field grid content-start gap-1.5">
+        <label for={ids.email} class={labelClass}>{LEAD_FIELD_LABELS.email}</label>
+        <span id={hintId('email')} class={hintClass}>Por ejemplo: nombre@empresa.com</span>
+        <input
+          id={ids.email}
+          name="email"
+          type="email"
+          maxlength="254"
+          autocomplete="email"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="next"
+          class={controlClass}
+          aria-describedby={hintId('email')}
+          data-campo="email"
+          data-error={errorId('email')}
+        />
+        <p id={errorId('email')} class="field-error">
+          <svg role="img" aria-label="Error" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+          <span data-error-text>{LEAD_ERROR_MESSAGES.emailInvalido}</span>
+        </p>
+      </div>
+
+      <div class="field grid content-start gap-1.5">
+        <label for={ids.celular} class={labelClass}>{LEAD_FIELD_LABELS.celular}</label>
+        <span id={hintId('celular')} class={hintClass}>10 dígitos que empiecen por 3, con o sin +57</span>
+        <input
+          id={ids.celular}
+          name="celular"
+          type="tel"
+          inputmode="tel"
+          maxlength="20"
+          autocomplete="tel"
+          enterkeyhint="next"
+          class={controlClass}
+          aria-describedby={hintId('celular')}
+          data-campo="celular"
+          data-error={errorId('celular')}
+        />
+        <p id={errorId('celular')} class="field-error">
+          <svg role="img" aria-label="Error" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+          <span data-error-text>{LEAD_ERROR_MESSAGES.celularInvalido}</span>
+        </p>
+      </div>
+    </fieldset>
+
+    <div class="field grid gap-1.5">
+      <label for={ids.ciudad} class={labelClass}>{LEAD_FIELD_LABELS.ciudad}</label>
+      <input
+        id={ids.ciudad}
+        name="ciudad"
+        type="text"
+        maxlength="80"
+        autocomplete="address-level2"
+        enterkeyhint="next"
+        class={controlClass}
+        data-campo="ciudad"
+      />
+    </div>
+
+    <fieldset class="field choice-group grid gap-2" id={ids.interes}>
+      <legend class="mb-1.5 font-semibold text-fg">
+        {LEAD_FIELD_LABELS.interes} <span aria-hidden="true" class="text-error">*</span>
+      </legend>
+      <div class="grid gap-1 sm:grid-cols-2">
+        {
+          LEAD_INTERESTS.map((valor) => (
+            <label class="choice flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-alt">
+              <input
+                type="radio"
+                name="interes"
+                value={valor}
+                required
+                checked={valor === interes}
+                class="size-5 shrink-0"
+                data-campo="interes"
+                data-error={errorId('interes')}
+              />
+              <span>{LEAD_INTEREST_LABELS[valor]}</span>
+            </label>
+          ))
+        }
+      </div>
+      <p id={errorId('interes')} class="field-error">
+        <svg role="img" aria-label="Error" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+        <span data-error-text>{LEAD_ERROR_MESSAGES.interes}</span>
+      </p>
+    </fieldset>
+
+    <!-- Solo se muestra cuando el interés es Equipos POS o ya tiene un producto cargado. -->
+    <div class="field field-producto grid gap-1.5" data-has-value={producto ? '' : undefined}>
+      <label for={ids.producto} class={labelClass}>{LEAD_FIELD_LABELS.producto}</label>
+      <span id={hintId('producto')} class={hintClass}>Por ejemplo: Impresora térmica 80 mm</span>
+      <input
+        id={ids.producto}
+        name="producto"
+        type="text"
+        maxlength="100"
+        autocomplete="off"
+        value={producto}
+        enterkeyhint="next"
+        class={controlClass}
+        aria-describedby={hintId('producto')}
+        data-campo="producto"
+      />
+    </div>
+
+    <div class="field grid gap-1.5">
+      <label for={ids.mensaje} class={labelClass}>{LEAD_FIELD_LABELS.mensaje}</label>
+      <span id={hintId('mensaje')} class={hintClass}>Cuéntanos qué necesitas para preparar tu propuesta.</span>
+      <textarea
+        id={ids.mensaje}
+        name="mensaje"
+        rows="4"
+        maxlength="2000"
+        class:list={[controlClass, 'min-h-28 resize-y']}
+        aria-describedby={hintId('mensaje')}
+        data-campo="mensaje"></textarea>
+    </div>
+
+    <div class="field grid gap-1">
+      <label for={ids.autorizacionDatos} class="choice flex min-h-11 cursor-pointer items-start gap-3 py-2 text-fg">
+        <input
+          id={ids.autorizacionDatos}
+          name="autorizacionDatos"
+          type="checkbox"
+          value="on"
+          required
+          class="mt-0.5 size-5 shrink-0"
+          data-campo="autorizacionDatos"
+          data-error={errorId('autorizacionDatos')}
+        />
+        <span>
+          Autorizo a PuntoCloud a tratar mis datos personales para responder mi solicitud, según la
+          <a href={politicaHref} {...politicaAttrs} class="font-semibold underline">
+            Política de tratamiento de datos<span class="sr-only"> (se abre en una pestaña nueva)</span></a>.
+          <span aria-hidden="true" class="text-error">*</span>
+        </span>
+      </label>
+      <p id={errorId('autorizacionDatos')} class="field-error">
+        <svg role="img" aria-label="Error" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+        <span data-error-text>{LEAD_ERROR_MESSAGES.autorizacionDatos}</span>
+      </p>
+    </div>
+
+    <input type="hidden" name="paginaOrigen" value={paginaOrigen} data-pagina-origen />
+
+    <!-- Verificador_Antispam: Turnstile añade el campo oculto `cf-turnstile-response`. -->
+    <div
+      class="cf-turnstile"
+      data-sitekey={turnstileSiteKey}
+      data-language="es"
+      data-theme="auto"
+      data-size="flexible"
+      data-appearance="interaction-only"
+      data-response-field-name={TURNSTILE_FIELD}
+    >
+    </div>
+
+    <!-- Resumen de errores o fallo del envío. Recibe el foco cuando el envío falla. -->
+    <div
+      class="feedback grid gap-3 rounded-lg border-2 border-error bg-surface p-4 text-fg"
+      tabindex="-1"
+      hidden
+      data-form-feedback
+    >
+      <p class="flex items-start gap-2">
+        <svg role="img" aria-label="Error" class="mt-0.5 size-5 shrink-0 text-error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+        <span data-feedback-text></span>
+      </p>
+      <p data-feedback-whatsapp>
+        <a
+          href={whatsappHref}
+          {...whatsappAttrs}
+          class={whatsappLinkClass}
+          data-form-whatsapp
+          data-whatsapp
+          data-cta-id="formulario-whatsapp-error"
+        >
+          Escribir a PuntoCloud por WhatsApp{whatsappAttrs.target && <span class="sr-only"> (se abre en una pestaña nueva)</span>}
+        </a>
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <button
+        type="submit"
+        class="submit inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-8 py-3 font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-progress disabled:opacity-80"
+        data-submit
+      >
+        <svg
+          class="hidden size-5 shrink-0 animate-spin motion-reduce:animate-none"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          focusable="false"
+          data-spinner
+        >
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity="0.3"></circle>
+          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+        </svg>
+        <span data-submit-label>Enviar solicitud</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Confirmación (Req. 10.8). Recibe el foco cuando el Servicio_Leads confirma la recepción. -->
+  <div class="grid gap-4 rounded-lg border-2 border-success bg-surface p-6 text-fg" tabindex="-1" hidden data-form-success>
+    <p class="flex items-start gap-2 text-lg font-semibold">
+      <svg class="mt-0.5 size-6 shrink-0 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="m8 12 3 3 5-6"></path></svg>
+      <span data-success-text>{successMessage()}</span>
+    </p>
+    <p>¿Prefieres hablar ahora? Escríbenos por WhatsApp y te atendemos de inmediato.</p>
+    <p>
+      <a
+        href={whatsappHref}
+        {...whatsappAttrs}
+        class={whatsappLinkClass}
+        data-form-whatsapp
+        data-whatsapp
+        data-cta-id="formulario-whatsapp-confirmacion"
+      >
+        Escribir a PuntoCloud por WhatsApp{whatsappAttrs.target && <span class="sr-only"> (se abre en una pestaña nueva)</span>}
+      </a>
+    </p>
+  </div>
+
+  <!-- Región viva única del formulario: errores al abandonar un campo y estado del envío. -->
+  <div class="sr-only" aria-live="polite" data-form-announcer></div>
+</div>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+<script>
+  import '../scripts/contact-form';
+</script>
+
+<style>
+  .control {
+    font: inherit;
+    /* Al menos 16 px para evitar el zoom automático de iOS. */
+    font-size: max(1rem, 1em);
+    min-block-size: var(--pc-touch-target);
+  }
+
+  .choice input {
+    accent-color: var(--pc-primary);
+  }
+
+  /* El mensaje de error solo aparece tras la interacción (`:user-invalid`) o un intento de envío. */
+  .field-error {
+    display: none;
+    align-items: flex-start;
+    gap: 0.375rem;
+    color: var(--pc-error);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .field:has(:user-invalid) > .field-error {
+    display: flex;
+  }
+
+  form[data-intentado] .field:has(:invalid) > .field-error {
+    display: flex;
+  }
+
+  /* Más de un indicador: borde más grueso del color de error, además del texto. */
+  .control:user-invalid {
+    border-color: var(--pc-error);
+    border-width: 2px;
+  }
+
+  form[data-intentado] .control:invalid {
+    border-color: var(--pc-error);
+    border-width: 2px;
+  }
+
+  .choice-group:has(:user-invalid) {
+    border-inline-start: 3px solid var(--pc-error);
+    padding-inline-start: 0.75rem;
+  }
+
+  form[data-intentado] .choice-group:has(:invalid) {
+    border-inline-start: 3px solid var(--pc-error);
+    padding-inline-start: 0.75rem;
+  }
+
+  /* Producto: visible con interés Equipos POS o si ya trae un valor. */
+  .field-producto {
+    display: none;
+  }
+
+  .field-producto[data-has-value],
+  form:has(input[name="interes"][value="hardware-pos"]:checked) .field-producto {
+    display: grid;
+  }
+
+  .submit:disabled {
+    pointer-events: none;
+  }
+</style>

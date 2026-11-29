@@ -1,0 +1,175 @@
+---
+/**
+ * BaseLayout: documento HTML comun a todas las paginas.
+ *
+ * - `<html lang="es-CO">` (Req. 14.6) y metadatos de `buildMeta`: title,
+ *   description, canonica, Open Graph (`og:locale=es_CO`) y
+ *   `twitter:card=summary_large_image` (Req. 14.4, 14.5). `buildMeta` lanza un
+ *   error si falta o es invalido un campo, lo que detiene la compilacion.
+ * - `robots noindex` segun `shouldNoindex` (Req. 16.5, 16.6).
+ *   Host de despliegue: variable de entorno de compilacion `PUBLIC_SITE_HOST`
+ *   (por ejemplo `puntocloud.com.co`). Como el sitio es estatico, el valor se
+ *   fija al compilar: la compilacion de produccion debe definirla como
+ *   `puntocloud.com.co`; vistas previas, `*.workers.dev`, desarrollo local y un
+ *   valor vacio o ausente producen `noindex` (falla cerrado, nunca indexa por
+ *   error).
+ * - Tema: `<meta name="color-scheme">` + script clasico en linea justo despues,
+ *   antes del primer renderizado (Req. 21.3, 21.5).
+ * - Primer enfocable: enlace "Saltar al contenido" (Req. 23.2). Puntos de
+ *   referencia header / nav (en Header) / main / footer (Req. 23.6).
+ * - Slot nombrado `jsonld` en `<head>` para bloques JSON-LD.
+ *
+ * Requisitos: 1.1, 14.4, 14.5, 14.6, 16.5, 16.6, 21.3, 21.5, 23.2, 23.6
+ */
+import '../styles/global.css';
+import '../styles/fonts.css';
+import '../styles/transitions.css';
+import FontPreload from '../components/FontPreload.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import WhatsAppButton from '../components/WhatsAppButton.astro';
+import ConsentBanner from '../components/ConsentBanner.astro';
+import { features } from '../config/site';
+import { THEME_INIT_SCRIPT } from '../lib/theme';
+import { JS_CLASS_SCRIPT } from '../lib/animation-presets';
+import {
+  buildMeta,
+  buildMetaTags,
+  shouldNoindex,
+  type OgImageInput,
+  type OgType,
+} from '../lib/seo';
+import type { WhatsAppContext } from '../lib/whatsapp';
+
+export interface Props {
+  title: string;
+  description: string;
+  /** Imagen Open Graph de 1200 x 630 px; por defecto `/og/default.jpg`. */
+  ogImage?: OgImageInput;
+  type?: OgType;
+  /** Pagina no indexable (confirmaciones, 404; Req. 16.6). */
+  noindex?: boolean;
+  /** Ruta de la pagina; por defecto la de la peticion. */
+  path?: string;
+  /** Contexto del Mensaje_Prellenado de WhatsApp. */
+  whatsappContexto?: WhatsAppContext;
+  /** Oculta el Boton_WhatsApp (Pagina_Error_404, Req. 12.1). */
+  ocultarWhatsApp?: boolean;
+}
+
+const DEFAULT_OG_IMAGE: OgImageInput = {
+  src: '/og/default.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'PuntoCloud: software POS, hardware, desarrollo web e IA',
+};
+
+const {
+  title,
+  description,
+  ogImage = DEFAULT_OG_IMAGE,
+  type = 'website',
+  noindex = false,
+  path = Astro.url.pathname,
+  whatsappContexto,
+  ocultarWhatsApp = false,
+} = Astro.props;
+
+const meta = buildMeta({ path, title, description, ogImage, type, noindex });
+const metaTags = buildMetaTags(meta);
+const host = import.meta.env.PUBLIC_SITE_HOST ?? '';
+const hideFromIndex = shouldNoindex({ host, noindex: meta.noindex });
+---
+
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <script is:inline set:html={THEME_INIT_SCRIPT} />
+    <!-- `html.js` antes del primer pintado: activa el estado inicial de las
+         animaciones (global.css). Sin JavaScript no se oculta nada. -->
+    <script is:inline set:html={JS_CLASS_SCRIPT} />
+    <title>{meta.title}</title>
+    <link rel="canonical" href={meta.canonical} />
+    {hideFromIndex && <meta name="robots" content="noindex" />}
+    {
+      metaTags.map((tag) =>
+        tag.attr === 'name' ? (
+          <meta name={tag.key} content={tag.content} />
+        ) : (
+          <meta property={tag.key} content={tag.content} />
+        ),
+      )
+    }
+    <meta name="theme-color" content="#0b3b8c" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="icon" href="/favicon-512.png" type="image/png" sizes="512x512" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    {features.blog && <link rel="alternate" type="application/rss+xml" title="Blog de PuntoCloud" href="/rss.xml" />}
+    <FontPreload />
+    <!-- Transiciones de documento cruzado: no animar hacia una pagina sin contenido
+         analizado (guia consistent-cross-document-transitions). El CSS de
+         transitions.css ya bloquea el renderizado desde el <head>. -->
+    <link rel="expect" href="#contenido" blocking="render" />
+    <slot name="jsonld" />
+    <slot name="head" />
+    <!-- Módulo diferido en el <head>: el navegador lo descarga cuanto antes y
+         el hero se anima apenas está listo (sin esperar a `load`). -->
+    <script>
+      import '../scripts/animations';
+    </script>
+  </head>
+  <body class="text-fg">
+    <a
+      href="#contenido"
+      class="skip-link"
+    >
+      Saltar al contenido
+    </a>
+
+    <Header path={path} />
+
+    <main id="contenido" tabindex="-1">
+      <slot />
+    </main>
+
+    <Footer />
+    <WhatsAppButton contexto={whatsappContexto} oculto={ocultarWhatsApp} />
+    <ConsentBanner />
+
+    <script>
+      import { installClickTracking } from '../scripts/tracker';
+      installClickTracking();
+    </script>
+
+    <script>
+      import '../scripts/navigation-a11y';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .skip-link {
+    position: absolute;
+    inset-inline-start: 0.5rem;
+    inset-block-start: 0.5rem;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    min-block-size: 44px;
+    border-radius: 0.5rem;
+    background: var(--color-primary, #0b3b8c);
+    color: var(--color-on-primary, #fff);
+    font-weight: 600;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

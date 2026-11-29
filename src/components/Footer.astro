@@ -1,0 +1,280 @@
+---
+/**
+ * Pie_Pagina común a todas las páginas.
+ *
+ * Contiene el número de WhatsApp, el correo comercial, la ciudad de operación,
+ * los perfiles de redes sociales y los enlaces a las Paginas_Legales (Req. 1.9,
+ * 24.1). Los enlaces que se abren en una pestaña nueva usan `externalLinkAttrs`
+ * para llevar `rel="noopener noreferrer"` hacia orígenes externos (Req. 26.4).
+ *
+ * Se renderiza como `<footer>` hijo de `<body>` (punto de referencia
+ * `contentinfo`, Req. 23.6). Los iconos son SVG en línea decorativos
+ * (`aria-hidden`); cada enlace tiene texto visible como nombre accesible.
+ *
+ * Requisitos: 1.9, 24.1, 26.4
+ */
+import { businessLines, contactPath, features, site, type SocialProfile } from '../config/site';
+import { externalLinkAttrs } from '../lib/links';
+import { buildWhatsAppLinkFor } from '../lib/whatsapp';
+import CopyButton from './CopyButton.astro';
+import WhatsAppIcon from './WhatsAppIcon.astro';
+
+interface Props {
+  /** Clases adicionales para el elemento `<footer>`. */
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+
+/** Rutas de las Paginas_Legales (Req. 24.1). */
+const legalLinks = [
+  { etiqueta: 'Política de tratamiento de datos', href: '/legal/politica-de-datos' },
+  { etiqueta: 'Términos y condiciones', href: '/legal/terminos' },
+] as const;
+
+const whatsappHref = buildWhatsAppLinkFor({ tipo: 'general' });
+const whatsappAttrs = externalLinkAttrs(whatsappHref, true);
+const year = new Date().getFullYear();
+
+// La columna "Recursos" solo existe con 2 o más enlaces (hoy requiere el blog).
+// Sin ella, el enlace a /contacto se muestra dentro del bloque de contacto.
+const recursos = features.blog
+  ? [
+      { etiqueta: 'Blog', href: '/blog' },
+      { etiqueta: 'Contacto', href: contactPath },
+    ]
+  : [];
+const showRecursos = recursos.length >= 2;
+
+// Columnas visibles en pantallas anchas (clases literales para que Tailwind las detecte).
+const columnas = 2 + (showRecursos ? 1 : 0) + (site.social.length > 0 ? 1 : 0);
+const gridLg = ({ 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4' } as Record<number, string>)[columnas];
+
+/** Contenido interno (24 × 24) de los iconos en trazo, estilo Lucide (ISC). */
+const icons = {
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  facebook: '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
+  instagram:
+    '<rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>',
+  linkedin:
+    '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/>',
+  tiktok: '<path d="M14 3v11a4 4 0 1 1-4-4"/><path d="M14 3a5 5 0 0 0 5 5"/>',
+  youtube:
+    '<path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/>',
+} satisfies Record<'mail' | 'pin' | SocialProfile['red'], string>;
+
+const social = site.social.map((perfil) => ({
+  ...perfil,
+  icon: icons[perfil.red],
+  attrs: externalLinkAttrs(perfil.url, true),
+}));
+
+const linkClass =
+  'footer-link inline-flex items-center gap-2 text-fg-muted underline-offset-4 hover:text-primary hover:underline pointer-coarse:min-h-11';
+const headingClass = 'text-sm font-semibold uppercase tracking-wide text-fg';
+---
+
+<footer class:list={['site-footer text-fg', className]} data-animate="footer">
+  <div class:list={['mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:px-8', gridLg]}>
+    <section aria-labelledby="footer-contacto">
+      <a href="/" class="inline-flex items-center gap-2.5 text-xl font-bold text-fg no-underline">
+        <img src="/logo-mark.webp" width="32" height="32" alt="" decoding="async" loading="lazy" class="size-8 shrink-0 rounded-lg ring-1 ring-border" />
+        {site.nombre}
+      </a>
+      <p class="mt-3 max-w-xs text-sm text-fg-muted">
+        Software POS, hardware, desarrollo web y soluciones de IA para negocios en Colombia y Latinoamérica.
+      </p>
+      <h2 id="footer-contacto" class:list={[headingClass, 'mt-6']}>Contacto</h2>
+      <address class="mt-3 not-italic">
+        <ul class="space-y-2 text-sm" role="list">
+          <li class="flex items-center">
+            <a href={whatsappHref} {...whatsappAttrs} class={linkClass} data-footer-link="whatsapp">
+              <WhatsAppIcon class="size-5 shrink-0" />
+              <span>
+                <span class="sr-only">WhatsApp: </span>{site.whatsapp.numeroVisible}
+                {whatsappAttrs.target && <span class="sr-only"> (se abre en una pestaña nueva)</span>}
+              </span>
+            </a>
+            <CopyButton valor={site.whatsapp.numeroVisible} etiqueta="número de WhatsApp" />
+          </li>
+          <li class="flex items-center">
+            <a href={`mailto:${site.email}`} class={linkClass} data-footer-link="email">
+              <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={icons.mail} />
+              <span><span class="sr-only">Correo: </span>{site.email}</span>
+            </a>
+            <CopyButton valor={site.email} etiqueta="correo de ventas" />
+          </li>
+          <li class="inline-flex items-center gap-2 text-fg-muted" data-footer-city>
+            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={icons.pin} />
+            <span><span class="sr-only">Ciudad: </span>{site.city}, Colombia · atendemos toda Colombia y Latinoamérica</span>
+          </li>
+          {!showRecursos && (
+            <li>
+              <a href={contactPath} class={linkClass} data-footer-link="contacto">
+                <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={icons.mail} />
+                <span>Formulario de contacto</span>
+              </a>
+            </li>
+          )}
+        </ul>
+      </address>
+    </section>
+
+    <nav aria-labelledby="footer-servicios">
+      <h2 id="footer-servicios" class={headingClass}>Servicios</h2>
+      <ul class="mt-3 space-y-2 text-sm" role="list">
+        {
+          businessLines.map((linea) => (
+            <li>
+              <a href={linea.ruta} class={linkClass}>
+                {linea.nombre}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    {showRecursos && (
+    <nav aria-labelledby="footer-recursos">
+      <h2 id="footer-recursos" class={headingClass}>Recursos</h2>
+      <ul class="mt-3 space-y-2 text-sm" role="list">
+        {
+          recursos.map((enlace) => (
+            <li>
+              <a href={enlace.href} class={linkClass}>
+                {enlace.etiqueta}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    )}
+
+    {site.social.length > 0 && (
+    <section aria-labelledby="footer-redes">
+      <h2 id="footer-redes" class={headingClass}>Redes sociales</h2>
+      <ul class="mt-3 space-y-2 text-sm" role="list">
+        {
+          social.map((perfil) => (
+            <li>
+              <a href={perfil.url} {...perfil.attrs} class={linkClass} data-footer-link={`social-${perfil.red}`}>
+                <svg
+                  class="size-5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                  set:html={perfil.icon}
+                />
+                <span>
+                  {perfil.etiqueta}
+                  {perfil.attrs.target && <span class="sr-only"> (se abre en una pestaña nueva)</span>}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+    )}
+  </div>
+
+  <div class="border-t border-border">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <p>© {year} {site.nombre}. Todos los derechos reservados.</p>
+      <nav aria-label="Legal">
+        <ul class="flex flex-wrap gap-x-6 gap-y-2" role="list">
+          {
+            legalLinks.map((enlace) => (
+              <li>
+                <a href={enlace.href} class={linkClass}>
+                  {enlace.etiqueta}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<style>
+  /*
+   * Separador sutil: un filete de 1px centrado que se desvanece hacia ambos
+   * extremos, con un pequeño acento central estático. Fondo plano y calmado
+   * (superficie con un tinte ≤ 4 % de marca): los colores de texto no cambian
+   * y `fg-muted` conserva su contraste AA/AAA. Sin animación ni JS.
+   */
+  .site-footer {
+    position: relative;
+    margin-block-start: 3rem;
+    background-color: var(--pc-surface);
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--pc-primary) 3%, var(--pc-surface)), var(--pc-surface));
+  }
+
+  .site-footer::before,
+  .site-footer::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    pointer-events: none;
+  }
+
+  /* Filete: transparente en los extremos, tenue azul → cian hacia el centro. */
+  .site-footer::before {
+    inset-inline: 0;
+    block-size: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--pc-border) 20%,
+      var(--pc-border) 80%,
+      transparent
+    );
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--pc-primary) 28%, transparent) 20%,
+      color-mix(in srgb, var(--pc-accent) 28%, transparent) 80%,
+      transparent
+    );
+  }
+
+  /* Acento central estático de 64px, algo más visible que el filete. */
+  .site-footer::after {
+    inset-inline-start: 50%;
+    inline-size: 64px;
+    margin-inline-start: -32px;
+    block-size: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--pc-primary) 55%, transparent),
+      transparent
+    );
+  }
+
+  .footer-link {
+    font-weight: 500;
+    text-decoration-color: color-mix(in srgb, var(--pc-primary) 50%, transparent);
+  }
+
+  @media (forced-colors: active) {
+    .site-footer {
+      background-image: none;
+      border-block-start: 1px solid CanvasText;
+    }
+    .site-footer::before,
+    .site-footer::after {
+      display: none;
+    }
+  }
+</style>

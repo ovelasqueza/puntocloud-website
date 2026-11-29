@@ -1,0 +1,143 @@
+---
+/**
+ * CopyButton: botón pequeño «copiar al portapapeles» para colocar justo
+ * después de un correo o número de teléfono visible como texto.
+ *
+ * - `valor`: texto que se copia. Los teléfonos se normalizan a formato
+ *   internacional sin separadores (`+573108844273`); los correos van tal cual.
+ * - `etiqueta`: qué se copia, p. ej. «correo de ventas» → nombre accesible
+ *   «Copiar correo de ventas».
+ *
+ * Sin JavaScript el botón permanece oculto (el texto y los enlaces
+ * `mailto:`/`tel:` siguen funcionando). El script lo revela y muestra
+ * «Copiado» ~2 s; el anuncio para lectores de pantalla va en una región
+ * `role="status"` compartida creada por el script.
+ */
+import { copyButtonLabel, normalizeCopyValue } from '../lib/copy-value';
+
+interface Props {
+  valor: string;
+  etiqueta: string;
+  class?: string;
+}
+
+const { valor, etiqueta, class: className } = Astro.props;
+const copyValue = normalizeCopyValue(valor);
+---
+
+<button
+  type="button"
+  class:list={['copy-btn touch-target cursor-pointer', className]}
+  data-copy-value={copyValue}
+  aria-label={copyButtonLabel(etiqueta)}
+>
+  <svg class="icon-copy" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+  </svg>
+  <svg class="icon-check" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 6 9 17l-5-5"></path>
+  </svg>
+  <span class="copy-tip" data-copy-label aria-hidden="true"></span>
+</button>
+
+<script>
+  import '../scripts/copy-button';
+</script>
+
+<style>
+  /* Sin JavaScript no hay nada que copiar: el botón no se muestra. */
+  .copy-btn:not([data-ready]) {
+    display: none;
+  }
+
+  .copy-btn {
+    position: relative;
+    flex: none;
+    vertical-align: middle;
+    /* Área táctil de 44 px sin agrandar la línea de texto. */
+    margin-block: -0.75rem;
+    margin-inline-start: 0.125rem;
+    border-radius: 9999px;
+    color: var(--pc-fg-muted);
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+
+  .copy-btn:hover {
+    color: var(--pc-primary);
+  }
+
+  .copy-btn:focus-visible {
+    outline: var(--pc-focus-width, 3px) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset, 2px);
+  }
+
+  .copy-btn .icon-check,
+  .copy-btn[data-state='copied'] .icon-copy,
+  .copy-btn[data-state='error'] .icon-check {
+    display: none;
+  }
+
+  .copy-btn[data-state='copied'] .icon-check {
+    display: block;
+    color: var(--pc-primary);
+  }
+
+  .copy-tip {
+    position: absolute;
+    inset-block-end: calc(100% - 0.5rem);
+    inset-inline-end: 0;
+    z-index: 10;
+    display: none;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    pointer-events: none;
+    color: var(--pc-canvas);
+    background-color: var(--pc-fg);
+  }
+
+  .copy-btn[data-state] .copy-tip {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .copy-btn {
+      transition: color 0.15s ease-out;
+    }
+    .copy-btn[data-state] .copy-tip {
+      animation: copy-tip-in 0.15s ease-out;
+    }
+  }
+
+  @keyframes copy-tip-in {
+    from {
+      opacity: 0;
+      translate: 0 0.25rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .copy-btn,
+    .copy-btn:hover,
+    .copy-btn[data-state='copied'] .icon-check {
+      color: ButtonText;
+    }
+    .copy-tip {
+      color: CanvasText;
+      background-color: Canvas;
+      border: 1px solid CanvasText;
+    }
+  }
+
+  @media (scripting: none) {
+    .copy-btn {
+      display: none;
+    }
+  }
+</style>

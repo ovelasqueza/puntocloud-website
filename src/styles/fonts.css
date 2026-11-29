@@ -1,0 +1,121 @@
+/*
+ * Fuentes web autoalojadas (Req. 18.8). Sin CDN de terceros: los archivos se sirven
+ * desde el propio origen (`public/fonts/`), lo que evita conexiones extra, cumple la
+ * CSP de orígenes propios y no expone la IP del Visitante a terceros.
+ *
+ * Dos familias (ambas variables, subconjunto latino con á é í ó ú ñ ü ¿ ¡ y €,
+ * licencia SIL OFL 1.1):
+ *  - Cuerpo de texto: Inter (pesos 100–900). public/fonts/Inter-LICENSE.txt.
+ *  - Títulos, marca, navegación y botones: Plus Jakarta Sans (pesos 200–800),
+ *    geométrica y amable. public/fonts/PlusJakartaSans-LICENSE.txt.
+ *
+ * La precarga de los archivos se emite en <head> con `src/components/FontPreload.astro`
+ * (o con `DISPLAY_FONT_PRELOAD` / `PRIMARY_FONT_PRELOAD` de `src/lib/fonts.ts`); las
+ * URL deben coincidir con las de estos `src`.
+ */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  /* El texto se muestra de inmediato con la fuente de respaldo y se cambia al cargar. */
+  font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Respaldo métrico: Arial (o Helvetica en macOS/iOS) ajustada a las métricas de Inter
+ * para que el cambio de fuente no desplace el contenido (CLS, Req. 18.2).
+ */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica'), local('Liberation Sans');
+  size-adjust: 107.06%;
+  ascent-override: 90.49%;
+  descent-override: 22.56%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Respaldo métrico de Plus Jakarta Sans sobre Arial/Helvetica. Cálculo con las métricas
+ * de la fuente (unidades por em = 1000, ascent 1038, descent 222, ancho medio 468) y las de
+ * Arial (ancho medio 0,4414 em): size-adjust = 0,468 / 0,4414 = 106,0 %;
+ * ascent = 1,038 / 1,060 = 97,9 %; descent = 0,222 / 1,060 = 20,9 %.
+ */
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial'), local('Helvetica'), local('Liberation Sans');
+  size-adjust: 106%;
+  ascent-override: 97.9%;
+  descent-override: 20.9%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-family-display:
+    'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, Arial, sans-serif;
+  --font-family-sans:
+    'Inter', 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    Arial, sans-serif;
+}
+
+html {
+  font-family: var(--font-family-sans);
+  /*
+   * Normaliza la altura de las minúsculas de cualquier fuente de respaldo a la de
+   * Inter (x-height ≈ 0,545). Se usa el valor numérico en lugar de `from-font`
+   * porque durante el periodo de `swap` la primera fuente disponible es el respaldo,
+   * y `from-font` tomaría su propia métrica. Donde no hay soporte, actúan los
+   * descriptores de 'Inter Fallback'.
+   */
+  font-size-adjust: 0.545;
+}
+
+/*
+ * Capa `base` (la misma de Tailwind): las utilidades (`font-semibold`, `tracking-*`) y los
+ * estilos de cada componente siguen ganando.
+ */
+@layer base {
+  /*
+   * Fuente de presentación: títulos h1–h3, botones y enlaces con aspecto de botón.
+   * Seguimiento más cerrado cuanto mayor es el título; las reglas de cada componente
+   * (clases) tienen más especificidad y pueden afinar el tamaño sin perder la familia.
+   */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  h3,
+  h4 {
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  button,
+  [role='button'],
+  a[data-cta-variant] {
+    font-family: var(--font-family-display);
+    letter-spacing: 0.005em;
+  }
+}

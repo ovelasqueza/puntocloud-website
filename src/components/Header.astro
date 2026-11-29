@@ -1,0 +1,831 @@
+---
+/**
+ * Encabezado (Req. 1.2–1.7).
+ *
+ * Una sola `<nav aria-label="Principal">` en todos los anchos. Cuando los
+ * enlaces no caben, la lista es un popover nativo (`popover="auto"`) abierto
+ * con un botón; cuando caben, la misma lista se muestra en línea. El cierre con
+ * Escape y la devolución del foco al botón los provee el popover nativo.
+ *
+ * - Simetría: en línea, la fila es una rejilla `minmax(0,1fr) auto minmax(0,1fr)`.
+ *   La marca va a la izquierda, la navegación queda exactamente centrada en la
+ *   columna `auto` y las acciones (CTA y tema) a la derecha; las dos columnas
+ *   laterales miden lo mismo, así que el peso visual de ambos lados es igual.
+ *   Todos los enlaces comparten el mismo relleno horizontal, el mismo alto y la
+ *   misma separación.
+ * - El script mide la fila y alterna `is-wide`: la navegación debe caber entre
+ *   las dos columnas laterales iguales y ni la marca ni las acciones deben
+ *   desbordar su columna. Se vuelve a medir al cambiar el tamaño y al cargar la
+ *   fuente. Sin JavaScript queda el diseño colapsado (marca a la izquierda,
+ *   acciones y botón de menú a la derecha) en todos los anchos.
+ * - `aria-current="page"` solo en coincidencia exacta (`currentNavItem`); si la
+ *   ruta está dentro de una sección, el enlace recibe `data-seccion`.
+ * - Fijación: el encabezado es `position: sticky` (sin saltos de diseño); un
+ *   centinela de 80 px observado con IntersectionObserver añade `is-stuck`
+ *   (sombra) cuando el Visitante se desplaza más de 80 px.
+ * - Tipografía: marca y enlaces usan `--font-family-display` (Plus Jakarta Sans,
+ *   autoalojada; ver `src/styles/fonts.css`): 800 en la marca, 600 en los enlaces.
+ * - Movimiento (solo con `prefers-reduced-motion: no-preference`; todo con
+ *   `transform`/`opacity`):
+ *     · una "píldora" única (`.nav-pill`) se desliza entre enlaces al pasar el
+ *       cursor o enfocar y descansa en la página actual (solo en línea);
+ *     · entrada escalonada de ≤ 600 ms, solo en la primera carga de la sesión,
+ *       desde un estado visible por defecto (keyframe `backwards`): sin
+ *       parpadeo ni dependencia de `html.js`;
+ *     · micro-interacción de la marca y degradado deslizante del CTA.
+ * - Diseño: barra translúcida con desenfoque (`backdrop-filter`) y respaldo
+ *   sólido; marca con degradado azul → cian y punto de acento; CTA "Cotizar" con
+ *   borde en degradado. Solo se usan los tokens `--pc-*` y los degradados
+ *   `--pc-grad-*` de `global.css`, así la prueba de contraste de `palette.ts`
+ *   sigue aplicando.
+ *
+ * Modern Web Guidance: guía `navbar` (popover nativo, `aria-current`,
+ * Anchor Positioning con respaldo de desplazamiento fijo).
+ */
+import { contactPath, mainNav, site } from '../config/site';
+import { currentNavItem } from '../lib/navigation';
+import Cta from './Cta.astro';
+import ThemeToggle from './ThemeToggle.astro';
+
+interface Props {
+  /** Ruta actual; por defecto la de la petición. */
+  path?: string;
+}
+
+const path = Astro.props.path ?? Astro.url.pathname;
+const actual = currentNavItem(path, mainNav);
+---
+
+<!--
+  Entrada del encabezado solo en la primera carga de la sesión: se decide ANTES
+  de que el navegador analice el encabezado, para que no haya parpadeo.
+-->
+<script is:inline>
+  try {
+    if (sessionStorage.getItem('pc-hdr')) document.documentElement.classList.add('hdr-seen');
+    else sessionStorage.setItem('pc-hdr', '1');
+  } catch (e) {
+    document.documentElement.classList.add('hdr-seen');
+  }
+</script>
+
+<div class="header-sentinel" data-header-sentinel aria-hidden="true"></div>
+<header class="site-header" data-site-header>
+  <div class="header-inner" data-header-inner>
+    <a class="site-logo" href="/">
+      <img class="logo-mark" src="/logo-mark.webp" width="36" height="36" alt="" decoding="async" />
+      <span class="logo-text">{site.nombre}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Principal" data-site-nav>
+      <button
+        class="menu-button"
+        type="button"
+        popovertarget="site-menu"
+        popovertargetaction="toggle"
+        aria-controls="site-menu"
+      >
+        <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+        <span class="menu-label">Menú</span>
+      </button>
+
+      <span class="nav-pill" data-nav-pill aria-hidden="true"></span>
+
+      <ul id="site-menu" class="site-menu" popover="auto">
+        {
+          mainNav.map((item, i) => {
+            const esActual = actual?.index === i;
+            const esPagina = esActual && actual?.ariaCurrent === 'page';
+            return (
+              <li style={`--i:${i}`}>
+                <a
+                  href={item.href}
+                  aria-current={esPagina ? 'page' : undefined}
+                  data-seccion={esActual && !esPagina ? '' : undefined}
+                >
+                  {item.etiqueta}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <Cta ctaId="header-contacto" href={contactPath} variant="ghost" size="sm" flecha={false} class="header-cta">Cotizar</Cta>
+      <ThemeToggle />
+    </div>
+  </div>
+</header>
+
+<!--
+  Medición del diseño en línea / colapsado y posición de la píldora. Es un
+  script clásico en línea justo después del encabezado: se ejecuta antes del
+  primer pintado, así el menú no salta de colapsado a en línea (parpadeo y CLS)
+  cuando carga el módulo diferido. Con `document.fonts.ready` se vuelve a medir
+  si cambia la fuente.
+-->
+<script is:inline>
+  (function () {
+    var header = document.querySelector('[data-site-header]');
+    var inner = header && header.querySelector('[data-header-inner]');
+    var menu = header && header.querySelector('.site-menu');
+    var brand = header && header.querySelector('.site-logo');
+    var actions = header && header.querySelector('.header-actions');
+    var pill = header && header.querySelector('[data-nav-pill]');
+    var nav = header && header.querySelector('[data-site-nav]');
+    if (!header || !inner || !menu || !brand || !actions) return;
+    var wide = false;
+    var lastWidth = -1;
+
+    /* ---- Píldora deslizante (solo en línea) ---- */
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var current = menu.querySelector('a[aria-current="page"], a[data-seccion]');
+    var hovered = null;
+    var pillW = 0;
+    var commitTimer = 0;
+
+    // Fija la píldora sobre el enlace sin transición (ancho real, escala 1).
+    // Se mide con getBoundingClientRect (no offsetLeft: durante la entrada, los
+    // `li` con `translate` pasan a ser el offsetParent y falsean el valor).
+    function box(link) {
+      var n = nav.getBoundingClientRect();
+      var r = link.getBoundingClientRect();
+      return { x: r.left - n.left, w: r.width };
+    }
+
+    function commit(link) {
+      var b = box(link);
+      pill.style.transition = 'none';
+      pill.style.width = b.w + 'px';
+      pill.style.transform = 'translateX(' + b.x + 'px)';
+      pillW = b.w;
+      void pill.offsetWidth;
+      pill.style.transition = '';
+    }
+
+    // Desliza con `transform` (traslación + escala) y, al terminar, fija el ancho real.
+    function place(animate) {
+      if (!pill) return;
+      var link = hovered || current;
+      clearTimeout(commitTimer);
+      if (!link) {
+        pill.removeAttribute('data-on');
+        return;
+      }
+      var visible = pill.hasAttribute('data-on');
+      if (!animate || reduce.matches || !visible || !pillW) {
+        commit(link);
+      } else {
+        var b = box(link);
+        pill.style.transform = 'translateX(' + b.x + 'px) scaleX(' + b.w / pillW + ')';
+        commitTimer = setTimeout(function () {
+          commit(link);
+        }, 300);
+      }
+      pill.setAttribute('data-on', '');
+    }
+
+    if (pill) {
+      menu.addEventListener('pointerover', function (e) {
+        var a = e.target.closest && e.target.closest('a');
+        if (!wide || !a || a === hovered) return;
+        hovered = a;
+        place(true);
+      });
+      menu.addEventListener('pointerleave', function () {
+        if (!wide || !hovered) return;
+        hovered = null;
+        place(true);
+      });
+      menu.addEventListener('focusin', function (e) {
+        var a = e.target.closest && e.target.closest('a');
+        if (!wide || !a) return;
+        hovered = a;
+        place(true);
+      });
+      menu.addEventListener('focusout', function (e) {
+        if (!wide || menu.contains(e.relatedTarget)) return;
+        hovered = null;
+        place(true);
+      });
+    }
+
+    function apply() {
+      var width = header.clientWidth;
+      // Colapsado: solo se vuelve a medir si el encabezado creció.
+      if (!wide && width <= lastWidth) return;
+      lastWidth = width;
+
+      var wasOpen = menu.matches(':popover-open');
+      header.classList.add('is-measuring', 'is-wide');
+      // Rejilla simétrica `minmax(0,1fr) auto minmax(0,1fr)`: cabe si no hay
+      // desbordamiento y la marca y las acciones entran en sus columnas iguales.
+      var cols = getComputedStyle(inner).gridTemplateColumns.split(' ').map(parseFloat);
+      var fits =
+        inner.scrollWidth <= inner.clientWidth &&
+        cols.length === 3 &&
+        brand.getBoundingClientRect().width <= cols[0] + 0.5 &&
+        actions.getBoundingClientRect().width <= cols[2] + 0.5;
+
+      header.classList.toggle('is-wide', fits);
+      if (fits) {
+        menu.removeAttribute('popover');
+      } else if (!menu.hasAttribute('popover')) {
+        menu.setAttribute('popover', 'auto');
+        if (wasOpen) menu.showPopover();
+      }
+      wide = fits;
+
+      if (pill) {
+        header.classList.toggle('has-pill', fits);
+        if (fits) place(false);
+        else hovered = null;
+      }
+      requestAnimationFrame(function () {
+        header.classList.remove('is-measuring');
+      });
+    }
+
+    apply();
+    if ('ResizeObserver' in window) {
+      var observer = new ResizeObserver(apply);
+      observer.observe(header);
+      observer.observe(menu);
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        lastWidth = -1;
+        apply();
+      });
+    }
+  })();
+</script>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const sentinel = document.querySelector<HTMLElement>('[data-header-sentinel]');
+
+  // Fijación tras 80 px de desplazamiento (Req. 1.7), sin escuchar `scroll`.
+  if (header && sentinel && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      header.classList.toggle('is-stuck', !entry.isIntersecting);
+    }).observe(sentinel);
+  }
+</script>
+
+<style>
+  .header-sentinel {
+    /* Ocupa 80 px sin empujar el contenido: el encabezado sticky sigue en flujo. */
+    block-size: 80px;
+    margin-block-end: -80px;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  /*
+   * Barra: respaldo sólido (`--pc-canvas`). Con `backdrop-filter` el fondo pasa
+   * a ser translúcido y difuminado; el texto sigue sobre `fg`/`fg-muted`, que
+   * ya superan 4,5:1 sobre `canvas` (palette.test.ts).
+   */
+  .site-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 40;
+    background: var(--pc-canvas);
+    border-block-end: 1px solid var(--pc-border);
+    transition:
+      box-shadow 0.2s ease-out,
+      background-color 0.2s ease-out;
+  }
+
+  @supports (backdrop-filter: blur(1px)) {
+    .site-header {
+      background: color-mix(in srgb, var(--pc-canvas) 78%, transparent);
+      backdrop-filter: blur(14px) saturate(1.5);
+    }
+  }
+
+  .site-header.is-stuck {
+    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.35);
+  }
+
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding: 0.5rem 1rem;
+  }
+
+  .header-inner > * {
+    flex-shrink: 0;
+  }
+
+  /* Marca: símbolo con degradado de marca y el nombre seguido de un punto de acento. */
+  .site-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-block-size: var(--pc-touch-target);
+    margin-inline-end: auto;
+    border-radius: 0.5rem;
+    color: var(--pc-fg);
+    font-family: var(--font-family-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .logo-mark {
+    display: block;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    flex-shrink: 0;
+    border-radius: 0.6rem;
+    /* El activo ya trae su propio mosaico azul marino; el aro y la sombra lo asientan en ambos temas. */
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--pc-accent) 35%, transparent),
+      0 6px 14px -6px color-mix(in srgb, var(--pc-accent) 80%, transparent);
+  }
+
+  /* Punto de acento cian tras el nombre. */
+  .logo-text::after {
+    content: '';
+    display: inline-block;
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    margin-inline-start: 0.2rem;
+    border-radius: 999px;
+    background: var(--pc-accent);
+  }
+
+  .site-nav {
+    position: relative;
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    order: 1;
+  }
+
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--pc-touch-target);
+    min-inline-size: var(--pc-touch-target);
+    padding-inline: 0.75rem;
+    border: 1px solid var(--pc-border-strong);
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--pc-fg);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease-out;
+    anchor-name: --menu-button;
+  }
+
+  .menu-button:hover {
+    background: var(--pc-surface-alt);
+  }
+
+  /* Pantallas estrechas: botón solo con icono (el texto sigue disponible para lectores de pantalla). */
+  @media (max-width: 30rem) {
+    .menu-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .menu-button {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    /* Una sola fila hasta ~372 px: marca, acciones y botón de menú. */
+    .header-inner {
+      column-gap: 0.5rem;
+    }
+
+    .site-logo {
+      font-size: 1.125rem;
+      gap: 0.5rem;
+    }
+
+    .header-actions {
+      gap: 0.25rem;
+    }
+  }
+
+  .site-menu {
+    position: fixed;
+    inset: auto;
+    /* Respaldo sin Anchor Positioning: desplazamiento aproximado a la altura del encabezado. */
+    inset-block-start: 4.5rem;
+    inset-block-start: anchor(--menu-button bottom);
+    inset-inline-end: 1rem;
+    inline-size: min(80dvw, 24rem);
+    max-inline-size: calc(100dvw - 2rem);
+    block-size: fit-content;
+    max-block-size: calc(100dvh - 6rem);
+    margin-block-start: 0.5rem;
+    margin-inline: 0;
+    overflow: auto;
+    padding: 0.5rem;
+    list-style: none;
+    border: 1px solid var(--pc-border);
+    border-radius: 1rem;
+    background: var(--pc-surface);
+    color: var(--pc-fg);
+    box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.35);
+  }
+
+  /*
+   * Enlace tipo píldora (popover y respaldo sin JS). El subrayado (`::after`) es
+   * un degradado de marca que crece de izquierda a derecha al pasar el cursor;
+   * no depende del color del texto, así que sirve de indicador además del color.
+   * En línea con JavaScript lo reemplaza la píldora deslizante (`.nav-pill`).
+   */
+  .site-menu a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: var(--pc-touch-target);
+    padding-inline: 0.875rem;
+    border-radius: 9999px;
+    color: var(--pc-fg-muted);
+    font-family: var(--font-family-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    line-height: 1.2;
+    text-decoration: none;
+    transition:
+      background-color 0.2s ease-out,
+      color 0.2s ease-out;
+  }
+
+  .site-menu a::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0.875rem;
+    inset-block-end: 0.3rem;
+    block-size: 2px;
+    border-radius: 2px;
+    background: var(--pc-grad-brand);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.25s ease-out;
+  }
+
+  .site-menu a:hover {
+    background-color: var(--pc-surface-alt);
+    color: var(--pc-primary);
+  }
+
+  .site-menu a:hover::after {
+    transform: scaleX(1);
+  }
+
+  /* Página actual: tinte de marca suave, texto más fuerte y subrayado completo. */
+  .site-menu a[aria-current='page'] {
+    background-image: var(--pc-grad-tint);
+    color: var(--pc-fg);
+  }
+
+  .site-menu a[aria-current='page']::after {
+    transform: scaleX(1);
+  }
+
+  /* Sección activa (subruta): color de marca y subrayado completo, sin tinte. */
+  .site-menu a[data-seccion] {
+    color: var(--pc-primary);
+  }
+
+  .site-menu a[data-seccion]::after {
+    transform: scaleX(1);
+  }
+
+  /* Píldora deslizante: oculta salvo en línea con JavaScript. */
+  .nav-pill {
+    display: none;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 0;
+    border-radius: 9999px;
+    background: var(--pc-grad-tint);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc-primary) 22%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: left center;
+  }
+
+  /*
+   * CTA "Cotizar" con borde en degradado: el fondo de superficie va en el
+   * padding-box y el degradado de marca en el border-box. El selector tiene más
+   * especificidad que las variantes de Cta.astro para ganar sin !important.
+   * Al pasar el cursor, un degradado más ancho (`::before`) se desliza y
+   * aparece con un fundido; el texto cambia a `on-primary` sobre ese degradado.
+   */
+  .site-header :global(a.header-cta[data-cta-variant]) {
+    overflow: hidden;
+    border-color: transparent;
+    background: linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box, var(--pc-grad-brand) border-box;
+    color: var(--pc-primary);
+    box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--pc-accent) 80%, transparent);
+  }
+
+  .site-header :global(a.header-cta[data-cta-variant])::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: -1;
+    inline-size: 200%;
+    background: linear-gradient(90deg, var(--pc-primary), var(--pc-accent), var(--pc-primary));
+    opacity: 0;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .site-header :global(a.header-cta[data-cta-variant]:hover),
+  .site-header :global(a.header-cta[data-cta-variant]:focus-visible) {
+    background: linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box, var(--pc-grad-brand) border-box;
+    color: var(--pc-on-primary);
+  }
+
+  .site-header :global(a.header-cta[data-cta-variant]:hover)::before,
+  .site-header :global(a.header-cta[data-cta-variant]:focus-visible)::before {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* Diseño en línea: la misma lista deja de ser popover. */
+  .site-header.is-wide {
+    /* Rejilla simétrica: columnas laterales iguales y navegación centrada. */
+    .header-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 1rem;
+    }
+
+    .site-logo {
+      order: 0;
+      justify-self: start;
+      margin-inline-end: 0;
+    }
+
+    .site-nav {
+      order: 0;
+      justify-self: center;
+      margin-inline-start: 0;
+    }
+
+    .header-actions {
+      order: 0;
+      justify-self: end;
+    }
+
+    .menu-button {
+      display: none;
+    }
+
+    .site-menu {
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      inline-size: auto;
+      max-inline-size: none;
+      block-size: auto;
+      max-block-size: none;
+      overflow: visible;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .site-menu::backdrop {
+      display: none;
+    }
+
+    .site-menu a {
+      padding-inline: 0.875rem;
+      white-space: nowrap;
+    }
+
+    .site-menu a::after {
+      inset-inline: 0.875rem;
+    }
+  }
+
+  .site-header.is-wide .header-inner > * {
+    white-space: nowrap;
+  }
+
+  /*
+   * Rango intermedio (≈ 1100–1180 px): mismos valores para todos los enlaces,
+   * un poco más compactos, para que la navegación en línea siga cabiendo con
+   * columnas laterales iguales. Por debajo, el script colapsa a popover.
+   */
+  @media (max-width: 75rem) {
+    .site-header.is-wide .site-menu {
+      gap: 0.125rem;
+    }
+
+    .site-header.is-wide .site-menu a {
+      padding-inline: 0.625rem;
+      font-size: 0.875rem;
+    }
+
+    .site-header.is-wide .site-menu a::after {
+      inset-inline: 0.625rem;
+    }
+
+    .site-header.is-wide .header-inner {
+      column-gap: 0.75rem;
+    }
+  }
+
+  /* Con la píldora activa, los enlaces no pintan fondo ni subrayado propios. */
+  .site-header.is-wide.has-pill {
+    .nav-pill {
+      display: block;
+    }
+
+    .nav-pill[data-on] {
+      opacity: 1;
+    }
+
+    .site-menu a:hover,
+    .site-menu a[aria-current='page'] {
+      background: none;
+    }
+
+    .site-menu a::after {
+      display: none;
+    }
+
+    .site-menu a:hover,
+    .site-menu a:focus-visible {
+      color: var(--pc-primary);
+    }
+
+    .site-menu a[aria-current='page']:not(:hover) {
+      color: var(--pc-fg);
+    }
+  }
+
+  .site-header.is-measuring * {
+    transition: none !important;
+  }
+
+  /* ---- Movimiento (solo con `prefers-reduced-motion: no-preference`) ---- */
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-pill {
+      transition:
+        transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease-out;
+    }
+
+    /* Marca: el símbolo se inclina un poco y el punto cian pulsa una vez. */
+    .logo-mark {
+      transition:
+        rotate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .site-logo:hover .logo-mark,
+    .site-logo:focus-visible .logo-mark {
+      rotate: -8deg;
+      scale: 1.07;
+    }
+
+    .site-logo:hover .logo-text::after,
+    .site-logo:focus-visible .logo-text::after {
+      animation: pc-dot-pulse 0.6s ease-out 1;
+    }
+
+    /* CTA: degradado que se desliza y aparece con un fundido. */
+    .site-header :global(a.header-cta[data-cta-variant])::before {
+      transition:
+        opacity 0.3s ease-out,
+        translate 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /*
+     * Entrada escalonada (primera carga de la sesión). Parte del estado visible
+     * por defecto: el keyframe solo define el origen (`backwards`), así que sin
+     * animación o con `html.hdr-seen` todo queda visible y en su sitio.
+     * Duración 350 ms y retraso máximo 250 ms: ≤ 600 ms en total.
+     */
+    :global(html:not(.hdr-seen)) .site-logo,
+    :global(html:not(.hdr-seen)) .menu-button,
+    :global(html:not(.hdr-seen)) .header-actions > :global(*),
+    :global(html:not(.hdr-seen)) .is-wide .site-menu > li {
+      animation: pc-header-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    :global(html:not(.hdr-seen)) .menu-button {
+      animation-delay: 0.1s;
+    }
+
+    :global(html:not(.hdr-seen)) .header-actions > :global(*:nth-child(1)) {
+      animation-delay: 0.15s;
+    }
+
+    :global(html:not(.hdr-seen)) .header-actions > :global(*:nth-child(2)) {
+      animation-delay: 0.2s;
+    }
+
+    :global(html:not(.hdr-seen)) .is-wide .site-menu > li {
+      animation-delay: calc(0.04s + var(--i, 0) * 0.035s);
+    }
+  }
+  @keyframes pc-header-in {
+    from {
+      opacity: 0;
+      translate: 0 -10px;
+    }
+  }
+
+  @keyframes pc-dot-pulse {
+    40% {
+      scale: 1.8;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* Sin fondos ni degradados: el símbolo, el subrayado y el CTA usan colores del sistema. */
+    .site-header {
+      background: Canvas;
+      backdrop-filter: none;
+    }
+
+    .logo-mark {
+      box-shadow: none;
+      border: 2px solid CanvasText;
+    }
+
+    .site-menu a::after {
+      background: Highlight;
+    }
+
+    .nav-pill {
+      box-shadow: none;
+      border: 2px solid Highlight;
+      background: none;
+    }
+
+    .site-menu a[aria-current='page'] {
+      background-image: none;
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+    }
+
+    .site-header :global(a.header-cta[data-cta-variant])::before {
+      display: none;
+    }
+
+    .site-header :global(a.header-cta[data-cta-variant]) {
+      background: Canvas;
+      border-color: ButtonText;
+      box-shadow: none;
+    }
+
+    .site-header :global(a.header-cta[data-cta-variant]:hover),
+    .site-header :global(a.header-cta[data-cta-variant]:focus-visible) {
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header,
+    .site-menu a,
+    .site-menu a::after,
+    .menu-button {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,60 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // Nombre del Worker en Cloudflare.
+  "name": "puntocloud-website",
+
+  // Punto de entrada unificado del adaptador de Astro (dev y producción).
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-20",
+
+  // Static Assets: el HTML prerenderizado se sirve sin invocar el Worker.
+  // El Worker solo atiende las peticiones que no coinciden con un archivo
+  // estático (POST /api/leads).
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": false,
+    // Responde HTTP 404 con /404.html para URL inexistentes (Req. 24.2).
+    "not_found_handling": "404-page",
+    // Coherente con `trailingSlash: 'never'` de astro.config.mjs.
+    "html_handling": "drop-trailing-slash"
+  },
+
+  // KV para el límite de tasa del Servicio_Leads: contador `rl:lead:<ip>` con
+  // TTL de 600 s (más de 5 envíos por IP en 10 minutos → HTTP 429).
+  // TODO(despliegue): crear el namespace con `npx wrangler kv namespace create
+  // LEADS_RATE_LIMIT_KV` y añadir aquí su `id` (ver README.md). Sin `id`,
+  // Wrangler intenta aprovisionar el namespace al desplegar.
+  "kv_namespaces": [
+    {
+      "binding": "LEADS_RATE_LIMIT_KV"
+    }
+  ],
+
+  // Rate Limiting nativo de Workers como protección de ráfaga de primer nivel
+  // (60 peticiones por clave cada 60 s).
+  "ratelimits": [
+    {
+      "name": "LEADS_BURST_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ],
+
+  // Nombres de los secretos requeridos. Los valores NUNCA se guardan en el
+  // repositorio: en producción se cargan con `npx wrangler secret put <NOMBRE>`
+  // y en local en `.dev.vars` (ignorado por Git).
+  //   TURNSTILE_SECRET_KEY: clave secreta de Cloudflare Turnstile (Verificador_Antispam)
+  //   MAIL_API_KEY:         credencial del proveedor de correo (Notificador_Leads)
+  "secrets": {
+    "required": ["TURNSTILE_SECRET_KEY", "MAIL_API_KEY"]
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}

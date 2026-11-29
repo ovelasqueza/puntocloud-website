@@ -1,0 +1,1121 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Inicializar el proyecto Astro con TypeScript, Tailwind CSS y el adaptador de Cloudflare": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182137
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751189793
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751482353
+      }
+    ],
+    "1.2 Configurar el entorno de pruebas": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182175
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751485818
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751656988
+      }
+    ],
+    "1.3 Crear el módulo de configuración de marca `src/config/site.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182206
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751486394
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751657496
+      }
+    ],
+    "2.1 Implementar el Formateador_Precio en `src/lib/price.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182230
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751664649
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751775066
+      }
+    ],
+    "2.5 Implementar la validación de celular colombiano en `src/lib/phone.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182253
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751665603
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751776619
+      }
+    ],
+    "2.7 Implementar el saneamiento de valores del lead en `src/lib/sanitize.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182280
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751666156
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751777113
+      }
+    ],
+    "3.1 Implementar el validador compartido en `src/lib/lead-validation.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182303
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752224291
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752403158
+      }
+    ],
+    "3.4 Implementar la construcción de la notificación en `src/lib/lead-notification.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182326
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752225751
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752404135
+      }
+    ],
+    "4.1 Implementar el filtrado del catálogo en `src/lib/catalog-filter.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182347
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751667629
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751778614
+      }
+    ],
+    "4.5 Implementar los enlaces de WhatsApp en `src/lib/whatsapp.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182375
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751668145
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751779029
+      }
+    ],
+    "4.8 Implementar el orden y la paginación del blog en `src/lib/blog.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182407
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751785217
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751996164
+      }
+    ],
+    "4.11 Implementar el Rastreador_Conversiones en `src/lib/analytics.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182437
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751786588
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751997151
+      }
+    ],
+    "4.14 Implementar la selección de elementos relacionados en `src/lib/related.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182467
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751787600
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751998693
+      }
+    ],
+    "4.16 Implementar el helper de enlaces externos en `src/lib/links.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182496
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751788608
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751999202
+      }
+    ],
+    "5.1 Implementar el Generador_Metadatos en `src/lib/seo.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182525
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751789215
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752000049
+      }
+    ],
+    "5.7 Implementar el Generador_Datos_Estructurados en `src/lib/structured-data.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182547
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752007076
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752221374
+      }
+    ],
+    "5.10 Implementar la navegación actual y las migas de pan en `src/lib/navigation.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182572
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752007831
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752221257
+      }
+    ],
+    "5.13 Implementar la selección del sitemap en `src/lib/sitemap.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182606
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752226277
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752404896
+      }
+    ],
+    "6. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182643
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752407895
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752461905
+      }
+    ],
+    "7.1 Definir los esquemas Zod en `src/content/schemas.ts` y registrarlos en `src/content.config.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182678
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752468199
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752862655
+      }
+    ],
+    "7.2 Implementar la integridad del contenido en `src/lib/content-integrity.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182714
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753067225
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753408957
+      }
+    ],
+    "7.5 Crear contenido inicial de ejemplo en `src/content/`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182742
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753067452
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753406500
+      }
+    ],
+    "8.1 Definir la paleta y los tokens de diseño": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182774
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752468598
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752863918
+      }
+    ],
+    "8.3 Crear el componente de imagen responsiva y la carga de fuentes": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182806
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752469590
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752860771
+      }
+    ],
+    "8.4 Implementar el ThemeToggle en `src/components/ThemeToggle.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182834
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753068463
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753407453
+      }
+    ],
+    "8.5 Implementar el Encabezado en `src/components/Header.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182859
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754307949
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754411788
+      }
+    ],
+    "8.6 Implementar el Pie_Pagina en `src/components/Footer.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182884
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753069455
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753409958
+      }
+    ],
+    "8.7 Implementar las migas de pan en `src/components/Breadcrumbs.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182922
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753070242
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753410348
+      }
+    ],
+    "8.8 Implementar el componente CTA y el Boton_WhatsApp": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182953
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753417926
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753961051
+      }
+    ],
+    "8.9 Implementar el Banner_Consentimiento en `src/components/ConsentBanner.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751182986
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753418923
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753961122
+      }
+    ],
+    "8.10 Implementar `src/layouts/BaseLayout.astro` y `src/layouts/PageLayout.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183017
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754413675
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754546068
+      }
+    ],
+    "9.1 Implementar la preselección del formulario en `src/lib/form-prefill.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183041
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752470652
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752863167
+      }
+    ],
+    "9.3 Implementar `src/components/ContactForm.astro` y su isla `src/scripts/contact-form.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183071
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753420431
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753965122
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754305145
+      }
+    ],
+    "9.4 Implementar el límite de tasa en `src/server/rate-limit.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183096
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752471267
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752861163
+      }
+    ],
+    "9.5 Implementar la verificación de Turnstile en `src/server/turnstile.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183124
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752869788
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753058960
+      }
+    ],
+    "9.6 Implementar el Notificador_Leads en `src/server/mailer.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183158
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752870506
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753059618
+      }
+    ],
+    "9.7 Implementar el endpoint `src/pages/api/leads.ts` (`prerender = false`)": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183184
+      },
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753420813
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753961416
+      }
+    ],
+    "9.10 Crear `src/pages/contacto.astro` y `src/pages/contacto/gracias.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183211
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754548022
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754640213
+      }
+    ],
+    "10. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183244
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754641933
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754676212
+      }
+    ],
+    "11.1 Crear los componentes de sección en `src/components/sections/`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183272
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754678795
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754953067
+      }
+    ],
+    "11.2 Crear la Página_Inicio en `src/pages/index.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183304
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754955372
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755149740
+      }
+    ],
+    "11.3 Crear la Página_POS_Software en `src/pages/software-pos.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183326
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754956185
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755150279
+      }
+    ],
+    "11.4 Crear la Página_Desarrollo_Web en `src/pages/desarrollo-web.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183354
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754956681
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755151093
+      }
+    ],
+    "11.5 Crear la Página_Soluciones_IA en `src/pages/soluciones-ia.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183385
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754957525
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755151889
+      }
+    ],
+    "12.1 Crear el Catálogo_Hardware en `src/pages/hardware-pos/index.astro` y su isla `src/scripts/catalog.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183412
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754958292
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755152629
+      }
+    ],
+    "12.2 Crear la Ficha_Producto en `src/pages/hardware-pos/[slug].astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183438
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755158705
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755420811
+      }
+    ],
+    "13.1 Crear los listados en `src/pages/blog/[...page].astro` y `src/pages/blog/categoria/[categoria]/[...page].astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183464
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755159718
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755418683
+      }
+    ],
+    "13.2 Crear la página de Articulo en `src/pages/blog/[slug].astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183491
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755160513
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755419469
+      }
+    ],
+    "13.3 Crear el feed RSS en `src/pages/rss.xml.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183516
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755160971
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755420032
+      }
+    ],
+    "14.1 Crear las Paginas_Legales en `src/pages/legal/politica-de-datos.astro` y `src/pages/legal/terminos.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183540
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754679852
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754952378
+      }
+    ],
+    "14.2 Crear la Pagina_Error_404 en `src/pages/404.astro`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183569
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754680481
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754952082
+      }
+    ],
+    "14.3 Crear `src/pages/sitemap.xml.ts` y `src/pages/robots.txt.ts`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183597
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755425580
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755856475
+      }
+    ],
+    "14.4 Crear la integración de validación de compilación en `src/integrations/build-checks.ts` y registrarla en `astro.config.mjs`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183628
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755862027
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756039361
+      }
+    ],
+    "15.1 Implementar el Motor_Animaciones en `src/scripts/animations.ts` e incluirlo desde `BaseLayout`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183664
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755425640
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755857520
+      },
+      {
+        "executionId": "b114fff8-0189-474f-a002-14671be539f5",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795787465223
+      },
+      {
+        "executionId": "b114fff8-0189-474f-a002-14671be539f5",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795788541857
+      }
+    ],
+    "15.2 Implementar la Transicion_Pagina en `src/styles/transitions.css` y `src/scripts/navigation-a11y.ts`, incluidos desde `BaseLayout`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183692
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755862113
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756038502
+      }
+    ],
+    "16.1 Crear `public/_headers` y `public/_redirects`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183711
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755425735
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755858320
+      }
+    ],
+    "16.2 Crear el plugin rehype `src/integrations/rehype-external-links.ts` y registrarlo en `astro.config.mjs`": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183743
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755426352
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755858914
+      }
+    ],
+    "16.4 Configurar el pipeline de despliegue y documentarlo en el repositorio": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183779
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756041107
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756238437
+      }
+    ],
+    "17. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751183829
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756240513
+      },
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756321614
+      }
+    ],
+    "1. Configurar la base del proyecto": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751657548
+      }
+    ],
+    "2. Implementar el formato de precios, la validación de celular y el saneamiento": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751777152
+      }
+    ],
+    "4. Implementar la lógica de catálogo, WhatsApp, blog, analítica y enlaces": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795751999230
+      }
+    ],
+    "3. Implementar la validación compartida del lead y la notificación": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752404176
+      }
+    ],
+    "5. Implementar metadatos SEO, datos estructurados, migas de pan y sitemap": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795752404930
+      }
+    ],
+    "7. Implementar las colecciones de contenido y el Validador_Contenido": [
+      {
+        "executionId": "11d21091-393f-4731-b7b0-d030c3da623b",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795753408994
+      }
+    ],
+    "8. Implementar tokens de diseño, layout y componentes globales": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754546101
+      }
+    ],
+    "9. Implementar el Formulario_Contacto y el Servicio_Leads": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795754640248
+      }
+    ],
+    "11. Implementar las páginas comerciales": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755151937
+      }
+    ],
+    "13. Implementar la Seccion_Blog": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755420068
+      }
+    ],
+    "12. Implementar el Catálogo_Hardware y la Ficha_Producto": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795755420854
+      }
+    ],
+    "15. Implementar animaciones y transiciones entre páginas": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756038536
+      }
+    ],
+    "14. Implementar páginas legales, 404, sitemap, robots y validaciones de compilación": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756039399
+      }
+    ],
+    "16. Implementar seguridad, pipeline de despliegue y auditorías": [
+      {
+        "executionId": "eb669bc8-4584-4f95-822f-137c93b00b43",
+        "chatSessionId": "sess_39c4da56-c622-4ba3-9b7e-41c8b8226c9f",
+        "timestamp": 1795756238483
+      }
+    ]
+  }
+}

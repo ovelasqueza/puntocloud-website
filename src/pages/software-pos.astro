@@ -1,0 +1,647 @@
+---
+/**
+ * Página_POS_Software (Req. 3.1–3.6, 15.3).
+ *
+ * Funciones por categoría, tabla de planes (desde `site.ts`), tipos de negocio,
+ * CTA "Solicitar demostración", instalación, aclaración de nube, FAQ propias y
+ * JSON-LD `Service`. Los planes son marcadores `TODO(cliente)` de `site.ts`.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/sections/Hero.astro';
+import HeroPosVisual from '../components/sections/HeroPosVisual.astro';
+import SectionHeading from '../components/sections/SectionHeading.astro';
+import PricingTable from '../components/sections/PricingTable.astro';
+import Faq from '../components/sections/Faq.astro';
+import Cta from '../components/Cta.astro';
+import { posPlans, posInstalacion } from '../config/site';
+import { formatCOP } from '../lib/price';
+import { assertContentIntegrity } from '../lib/content-loader';
+import { buildService, toJsonLd } from '../lib/structured-data';
+
+const PATH = '/software-pos';
+const DEMO_HREF = '/contacto?interes=software-pos';
+
+/** CTA de cada plan: abre el formulario con el plan preseleccionado (`producto` solo letras, números y espacios). */
+const planHref = (plan: { nombre: string }) =>
+  `${DEMO_HREF}&producto=${encodeURIComponent(`Plan ${plan.nombre}`)}#formulario`;
+
+const TITLE = 'Software POS y facturación electrónica | PuntoCloud';
+const DESCRIPTION =
+  'Software POS en la nube con facturación electrónica, inventario y reportes para tiendas, restaurantes, panaderías y más negocios en Colombia y Latinoamérica.';
+
+/*
+ * Orden del DOM: ventas, inventario, reportes, facturación, usuarios + una
+ * tarjeta CTA que completa la cuadrícula (3×2 en escritorio, 2×3 en tablet).
+ */
+const categorias = [
+  {
+    id: 'ventas',
+    nombre: 'Ventas',
+    titular: 'Cobre rápido, desde cualquier dispositivo.',
+    funciones: ['Varios medios de pago', 'Lector de barras', 'Venta sin conexión'],
+  },
+  {
+    id: 'inventario',
+    nombre: 'Inventario',
+    titular: 'Sepa qué tiene en stock.',
+    funciones: ['Stock en tiempo real', 'Alertas de stock mínimo', 'Entradas, salidas y traslados'],
+  },
+  {
+    id: 'reportes',
+    nombre: 'Reportes',
+    titular: 'Decida con datos.',
+    funciones: ['Ventas por día, producto y vendedor', 'Utilidad y márgenes', 'Cierre de caja'],
+  },
+  {
+    id: 'facturacion-electronica',
+    nombre: 'Facturación electrónica',
+    titular: 'Al día con la DIAN.',
+    funciones: ['Factura electrónica de venta', 'Documento equivalente POS', 'Notas crédito y débito'],
+  },
+  {
+    id: 'usuarios',
+    nombre: 'Gestión de usuarios',
+    titular: 'Cada quien ve lo suyo.',
+    funciones: ['Roles y permisos', 'Registro de actividad', 'Turnos por cajero'],
+  },
+];
+
+/** Iconos decorativos (SVG estático, sin texto accesible: `aria-hidden`). */
+const iconos: Record<string, string> = {
+  ventas:
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>',
+  inventario:
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',
+  reportes:
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V11M10 20V5M16 20v-6M2.5 20h19"/></svg>',
+  'facturacion-electronica':
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="m10 14 2 2 3.5-3.5"/></svg>',
+  usuarios:
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+};
+
+const negocios = [
+  { id: 'tiendas', nombre: 'Tiendas y minimercados', detalle: 'Venta rápida e inventario.' },
+  { id: 'restaurantes', nombre: 'Restaurantes y cafeterías', detalle: 'Pedidos en mesa y comandas.' },
+  { id: 'droguerias', nombre: 'Droguerías', detalle: 'Lotes, vencimientos y factura ágil.' },
+  { id: 'ferreterias', nombre: 'Ferreterías', detalle: 'Catálogos grandes y cotizaciones.' },
+  { id: 'panaderias', nombre: 'Panaderías y pastelerías', detalle: 'Venta por peso o unidad y pedidos por encargo.' },
+  { id: 'asaderos', nombre: 'Asaderos', detalle: 'Domicilios, combos y comandas a cocina.' },
+  { id: 'heladerias', nombre: 'Heladerías', detalle: 'Sabores, tamaños y toppings con venta rápida.' },
+];
+
+/** Iconos decorativos de tipos de negocio (trazos estilo lucide, `aria-hidden`). */
+const svgNegocio = (trazos: string) =>
+  `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${trazos}</svg>`;
+const iconosNegocio: Record<string, string> = {
+  tiendas: svgNegocio('<path d="M4 9l1-5h14l1 5"/><path d="M4 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/>'),
+  restaurantes: svgNegocio('<path d="M5 3v7a2 2 0 0 0 4 0V3"/><path d="M7 3v18"/><path d="M17 21V3c-2.5 1.5-4 4-4 7v3h4"/>'),
+  droguerias: svgNegocio('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8"/><path d="M8 12h8"/>'),
+  ferreterias: svgNegocio('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'),
+  panaderias: svgNegocio('<path d="M5 10a4 4 0 0 1 3-6h8a4 4 0 0 1 3 6v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M9 11v5"/><path d="M12 11v5"/><path d="M15 11v5"/>'),
+  asaderos: svgNegocio('<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>'),
+  heladerias: svgNegocio('<path d="m7 11 5 11 5-11"/><path d="M5 11a4 4 0 0 1 4-4 4 4 0 0 1 3-4 4 4 0 0 1 3 4 4 4 0 0 1 4 4z"/>'),
+};
+
+/** Marca de verificación de las listas (decorativa). */
+const CHECK_SVG =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" stroke-width="2"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>';
+
+/** Icono decorativo de nube (`aria-hidden`). */
+const CLOUD_SVG =
+  '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.5 19a4.5 4.5 0 1 0-.9-8.9A6 6 0 0 0 5 11.5a3.75 3.75 0 0 0 .5 7.5z"/></svg>';
+
+const { faqs } = await assertContentIntegrity();
+const faqItems = faqs
+  .filter((f) => f.data.pagina === PATH)
+  .sort((a, b) => a.id.localeCompare(b.id))
+  .map((f) => ({ pregunta: f.data.pregunta, respuesta: f.data.respuesta }));
+
+const serviceLd = toJsonLd(
+  buildService({
+    nombre: 'Software POS PuntoCloud',
+    descripcion: DESCRIPTION,
+    ruta: PATH,
+    tipoServicio: 'Software de punto de venta',
+  }),
+);
+---
+
+<BaseLayout title={TITLE} description={DESCRIPTION} path={PATH} whatsappContexto={{ tipo: 'linea', linea: 'software-pos' }}>
+  <script is:inline slot="jsonld" type="application/ld+json" set:html={serviceLd} />
+
+  <Hero
+    titulo="Software POS que vende, factura y"
+    resaltado="muestra cómo crece su negocio"
+    subtitulo="Ventas, inventario y facturación electrónica en un solo lugar."
+  >
+    <Cta ctaId="pos-hero-demo" href={DEMO_HREF} size="lg">Solicitar demostración</Cta>
+    <Cta ctaId="pos-hero-planes" href="#planes" variant="ghost" size="lg" flecha={false}>Ver planes</Cta>
+    <HeroPosVisual slot="media" />
+  </Hero>
+
+  <section class="pos-section" aria-labelledby="funciones-titulo">
+    <SectionHeading id="funciones-titulo">Todo para <span class="pc-mark">operar</span></SectionHeading>
+    <ul class="features" data-animate="stagger">
+      {
+        categorias.map((cat) => (
+          <li class={`feature feature--${cat.id}`} data-animate-item>
+            <span class="feature__icon" aria-hidden="true" set:html={iconos[cat.id]}></span>
+            <h3 class="feature__title">{cat.nombre}</h3>
+            <p class="feature__headline">{cat.titular}</p>
+            <ul class="feature__list">
+              {
+                cat.funciones.map((f) => (
+                  <li>
+                    <span class="feature__check" aria-hidden="true" set:html={CHECK_SVG} />
+                    <span>{f}</span>
+                  </li>
+                ))
+              }
+            </ul>
+          </li>
+        ))
+      }
+      <li class="feature feature--cta" data-animate-item>
+        <h3 class="feature__headline">¿Quiere verlo en acción?</h3>
+        <p class="tile-cta__text">Le mostramos el POS funcionando con los productos de su negocio.</p>
+        <Cta ctaId="pos-funciones-demo" href={DEMO_HREF}>Solicitar demostración</Cta>
+      </li>
+    </ul>
+  </section>
+
+  <section class="pos-section pc-band pos-medida" aria-labelledby="medida-titulo">
+    <SectionHeading
+      id="medida-titulo"
+      class="pos-medida__heading"
+      eyebrow="A su medida"
+      subtitulo="Active únicamente los módulos que va a usar. Sin funciones de sobra y sin complicaciones."
+    >
+      Solo lo que su negocio <span class="pos-medida__key">necesita</span>
+    </SectionHeading>
+  </section>
+
+  <section class="pos-section" aria-labelledby="negocios-titulo">
+    <SectionHeading id="negocios-titulo">Para su tipo de negocio</SectionHeading>
+    <ul class="business" data-animate="stagger">
+      {
+        negocios.map((n) => (
+          <li class="business__item" data-animate-item>
+            <span class="business__icon" aria-hidden="true" set:html={iconosNegocio[n.id]} />
+            <h3>{n.nombre}</h3>
+            <p>{n.detalle}</p>
+          </li>
+        ))
+      }
+      <li class="business__item business__item--cta" data-animate-item>
+        <h3>¿Su negocio no está aquí?</h3>
+        <p>Cuéntenos cómo vende y lo adaptamos.</p>
+        <Cta ctaId="pos-negocios-contacto" href={DEMO_HREF} variant="ghost" size="sm" flecha={false}>Escribirnos</Cta>
+      </li>
+    </ul>
+  </section>
+
+  <section id="planes" class="pos-section" aria-labelledby="planes-titulo">
+    <SectionHeading id="planes-titulo" subtitulo="Pago mensual, sin permanencia.">Planes y precios</SectionHeading>
+    <p class="cloud-note" data-animate="fade-up">
+      <span class="cloud-note__icon" aria-hidden="true" set:html={CLOUD_SVG}></span>
+      <span>
+        <strong>Todo en la nube.</strong> Instálelo e ingrese desde donde esté, en cualquier equipo, siempre que tenga conexión a internet.
+      </span>
+    </p>
+    <PricingTable
+      planes={posPlans}
+      titulo="Planes del software POS"
+      ctaHref={planHref}
+      ctaEtiqueta="Hablar con un asesor"
+      ctaPrefijo="pos-plan"
+      mostrarIva={false}
+    />
+    <div class="install" data-animate="fade-up">
+      <p class="install__label">Instalación</p>
+      <p class="install__price">
+        <data value={posInstalacion.precio}>{formatCOP(posInstalacion.precio)}</data>
+        <span>{posInstalacion.porEquipo ? "por computador" : ""}{posInstalacion.pagoUnico ? " · pago único" : ""}</span>
+      </p>
+      <p class="install__note">Después de la instalación solo paga la mensualidad.</p>
+    </div>
+  </section>
+
+  <Faq items={faqItems} titulo="Preguntas frecuentes sobre el software POS" id="faq-pos" />
+
+</BaseLayout>
+
+<style>
+  .pos-section {
+    display: grid;
+    gap: var(--pc-section-gap);
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding-block: var(--pc-section-pad);
+    padding-inline: clamp(1rem, 4vw, 2rem);
+  }
+  /*
+   * Banda "A su medida": solo texto. El degradado de `.pc-band` va detrás; los
+   * destellos y la trama de puntos van en `::after` (también detrás del texto,
+   * dentro del contexto de apilamiento de `.pc-band`) con intensidades dentro de
+   * los tokens `--pc-glow-*`, así el contraste de `palette.ts` se mantiene.
+   */
+  .pos-medida {
+    padding-block: clamp(3rem, 8vw, 6rem);
+  }
+  .pos-medida::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: clip;
+    pointer-events: none;
+    background-image:
+      radial-gradient(28rem 16rem at 12% 20%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 70%),
+      radial-gradient(28rem 16rem at 88% 80%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-mid), transparent), transparent 70%),
+      radial-gradient(color-mix(in srgb, var(--pc-primary) var(--pc-glow-soft), transparent) 1.5px, transparent 1.5px);
+    background-size: auto, auto, 1.75rem 1.75rem;
+    mask-image: radial-gradient(ellipse 70% 80% at 50% 50%, #000 30%, transparent 100%);
+  }
+  .pos-medida :global(.pos-medida__heading) {
+    gap: 1.25rem;
+    max-inline-size: 100%;
+  }
+  .pos-medida :global(.pc-heading__eyebrow) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.875rem;
+    color: var(--pc-primary);
+    font-size: 0.875rem;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+  }
+  .pos-medida :global(.pc-heading__eyebrow)::before,
+  .pos-medida :global(.pc-heading__eyebrow)::after {
+    content: '';
+    flex: none;
+    inline-size: clamp(1.5rem, 8vw, 3rem);
+    block-size: 3px;
+    border-radius: 999px;
+  }
+  .pos-medida :global(.pc-heading__eyebrow)::before {
+    background: linear-gradient(90deg, transparent, var(--pc-accent));
+  }
+  .pos-medida :global(.pc-heading__eyebrow)::after {
+    background: linear-gradient(270deg, transparent, var(--pc-accent));
+  }
+  .pos-medida :global(.pc-heading > h2) {
+    max-inline-size: 20ch;
+    font-family: var(--font-family-display);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    overflow-wrap: break-word;
+  }
+  /* La barra bajo el título sobra: el rótulo ya lleva sus líneas de acento. */
+  .pos-medida :global(.pc-heading > h2)::after {
+    display: none;
+  }
+  .pos-medida :global(.pc-heading__sub) {
+    max-inline-size: 44ch;
+    color: var(--pc-fg);
+    font-size: clamp(1.05rem, 2vw, 1.35rem);
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  /* Palabra clave: texto con degradado azul → cian (ambos con contraste AA sobre la banda). */
+  .pos-medida__key {
+    color: var(--pc-primary);
+  }
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .pos-medida__key {
+      background-image: linear-gradient(90deg, var(--pc-primary), var(--pc-accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+  }
+  @media (forced-colors: active) {
+    .pos-medida::after {
+      display: none;
+    }
+    .pos-medida :global(.pc-heading__eyebrow)::before,
+    .pos-medida :global(.pc-heading__eyebrow)::after {
+      background: Highlight;
+    }
+    .pos-medida__key {
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      color: Highlight;
+    }
+  }
+
+  .cloud-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    max-inline-size: 48rem;
+    margin: 0 auto;
+    color: var(--pc-fg);
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: start;
+  }
+  .cloud-note__icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: 0.875rem;
+    background-image: var(--pc-grad-brand);
+    color: var(--pc-on-primary);
+  }
+
+  .install {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    inline-size: 100%;
+    max-inline-size: 52rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    border: 2px solid transparent;
+    border-radius: 1.5rem;
+    background:
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+    text-align: center;
+  }
+  .install p {
+    margin: 0;
+  }
+  .install__label {
+    color: var(--pc-fg-muted);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .install__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0 0.5em;
+    color: var(--pc-fg);
+  }
+  .install__price data {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .install__price span {
+    font-weight: 600;
+  }
+  .install__note {
+    color: var(--pc-fg-muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  ul.business {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 560px) {
+    ul.business {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 960px) {
+    ul.business {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  ul.features {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Funciones: 1 columna (móvil), 2 (tablet) y 3 (escritorio); 6 tarjetas iguales. */
+  @media (min-width: 600px) {
+    ul.features {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 960px) {
+    ul.features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    /* Reserva dos líneas de titular para que las listas arranquen a la misma altura. */
+    .feature:not(.feature--cta) .feature__headline {
+      min-block-size: 2.6em;
+    }
+  }
+  .business__item {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.5rem;
+    padding: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 1.25rem;
+    background:
+      var(--pc-grad-tint) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+  }
+  .business__item {
+    gap: 0.625rem;
+    transition: box-shadow 0.2s ease, translate 0.2s ease;
+  }
+  .business__item:hover {
+    background:
+      var(--pc-grad-tint) padding-box,
+      var(--pc-grad-border) border-box;
+    background-color: var(--pc-surface);
+    box-shadow: 0 22px 40px -30px color-mix(in srgb, var(--pc-primary) 70%, transparent);
+  }
+  .business__icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    margin-block-end: 0.25rem;
+    border-radius: 0.875rem;
+    background-image: var(--pc-grad-brand);
+    color: var(--pc-on-primary);
+    box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--pc-primary) 80%, transparent);
+  }
+  .business__item--cta,
+  .feature--cta {
+    align-content: center;
+    background-color: var(--pc-surface);
+    background-image:
+      radial-gradient(18rem 12rem at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 70%),
+      radial-gradient(18rem 12rem at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 70%),
+      linear-gradient(var(--pc-surface), var(--pc-surface)),
+      var(--pc-grad-border);
+    background-origin: padding-box, padding-box, padding-box, border-box;
+    background-clip: padding-box, padding-box, padding-box, border-box;
+  }
+  .business__item--cta:hover,
+  .feature--cta:hover {
+    background-image:
+      radial-gradient(18rem 12rem at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 70%),
+      radial-gradient(18rem 12rem at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 70%),
+      linear-gradient(var(--pc-surface), var(--pc-surface)),
+      var(--pc-grad-border);
+  }
+  .business__item--cta :global(.cta),
+  .feature--cta :global(.cta) {
+    margin-block-start: 0.5rem;
+  }
+  .tile-cta__text {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .business__item:hover,
+    .feature:hover {
+      translate: 0 -2px;
+    }
+  }
+  .feature {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.75rem;
+    padding: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 1.25rem;
+    background-color: var(--pc-surface);
+    background-image: var(--pc-grad-tint), var(--pc-grad-edge);
+    background-origin: padding-box, border-box;
+    background-clip: padding-box, border-box;
+    transition: box-shadow 0.2s ease, translate 0.2s ease;
+  }
+  /* Borde degradado completo al pasar el puntero o enfocar dentro de la tarjeta. */
+  .feature:not(.feature--cta):hover {
+    background-image: var(--pc-grad-tint), var(--pc-grad-border);
+  }
+  .feature:hover {
+    box-shadow: 0 22px 40px -30px color-mix(in srgb, var(--pc-primary) 70%, transparent);
+  }
+  .feature__icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: 0.875rem;
+    background-image: var(--pc-grad-brand);
+    color: var(--pc-on-primary);
+    box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--pc-primary) 80%, transparent);
+  }
+  .feature__title {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .feature__headline {
+    margin: 0;
+    color: var(--pc-fg);
+    font-size: 1.1875rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  .feature__list {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .feature__list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.625rem;
+    color: var(--pc-fg);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .feature__check {
+    display: inline-flex;
+    margin-block-start: 0.1em;
+    color: var(--pc-primary);
+  }
+
+  .business__item h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .business__item p {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  @media (forced-colors: active) {
+    .feature,
+    .business__item {
+      border-color: CanvasText;
+    }
+    .feature,
+    .business__item {
+      background: Canvas;
+    }
+
+    .feature__icon {
+      border: 1px solid CanvasText;
+      background-image: none;
+      color: CanvasText;
+    }
+
+    .cloud-note__icon {
+      border: 1px solid CanvasText;
+      background-image: none;
+      color: CanvasText;
+    }
+    .install {
+      border-color: CanvasText;
+    }
+    .feature__check,
+    .business__icon {
+      color: CanvasText;
+    }
+    .business__icon {
+      border: 1px solid CanvasText;
+      background-image: none;
+    }
+  }
+</style>

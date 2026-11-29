@@ -1,0 +1,170 @@
+---
+/**
+ * Boton_WhatsApp flotante (Req. 12).
+ *
+ * Enlace fijo en la esquina inferior derecha que abre
+ * `https://wa.me/<número>?text=<Mensaje_Prellenado>` en una pestaña nueva
+ * (`externalLinkAttrs`, Req. 26.4). El mensaje depende del contexto de la
+ * página: línea de negocio, Ficha_Producto o general (Req. 12.2, 12.3).
+ *
+ * - Nombre accesible: "Escribir a PuntoCloud por WhatsApp" (Req. 12.4).
+ * - `data-whatsapp`: la delegación de `src/scripts/tracker.ts` registra
+ *   `whatsapp_click` con la página de origen (Req. 13.2).
+ * - `oculto`: no se renderiza (Pagina_Error_404, Req. 12.1).
+ * - Bajo 768 px, mientras un `[data-contact-form]` está visible, se retira por
+ *   el borde derecho para no cubrir campos ni el botón de envío (Req. 12.5).
+ * - El pulso de atención es finito (3 ciclos, < 5 s) y solo se reproduce sin
+ *   `prefers-reduced-motion: reduce`.
+ *
+ * Requisitos: 12.1, 12.2, 12.4, 12.5, 13.2
+ */
+import { site } from '../config/site';
+import { externalLinkAttrs } from '../lib/links';
+import { buildWhatsAppLinkFor, type WhatsAppContext } from '../lib/whatsapp';
+import WhatsAppIcon from './WhatsAppIcon.astro';
+
+interface Props {
+  /** Contexto del Mensaje_Prellenado. Por defecto, el mensaje general. */
+  contexto?: WhatsAppContext;
+  /** No renderiza el botón (p. ej. en la Pagina_Error_404). */
+  oculto?: boolean;
+}
+
+const { contexto = { tipo: 'general' }, oculto = false } = Astro.props;
+
+/** Nombre accesible exigido por el Req. 12.4. */
+const etiqueta = `Escribir a ${site.nombre} por WhatsApp`;
+
+const href = buildWhatsAppLinkFor(contexto);
+const linkAttrs = externalLinkAttrs(href, true);
+---
+
+{
+  !oculto && (
+    <a
+      href={href}
+      {...linkAttrs}
+      class="wa-fab touch-target size-14 rounded-full no-underline shadow-lg shadow-black/25 print:hidden"
+      aria-label={etiqueta}
+      aria-describedby="wa-fab-nueva-pestana"
+      data-whatsapp="flotante"
+      data-whatsapp-fab
+    >
+      <WhatsAppIcon class="size-8" />
+      <span id="wa-fab-nueva-pestana" hidden>Se abre en una pestaña nueva</span>
+    </a>
+  )
+}
+
+<script>
+  import { installClickTracking } from '../scripts/tracker';
+  import { initWhatsAppFab } from '../scripts/whatsapp-button';
+
+  installClickTracking();
+  initWhatsAppFab();
+</script>
+
+<style>
+  .wa-fab {
+    /*
+     * Verde WhatsApp "teal" (#128C7E) con glifo blanco: contraste 4,1:1
+     * (≥ 3:1 para gráficos, WCAG 1.4.11). El #25D366 oficial daría ~2:1.
+     */
+    --wa-bg: #128c7e;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--wa-bg);
+    color: #fff;
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 40;
+    isolation: isolate;
+    /* Borde transparente: visible en colores forzados, donde el fondo desaparece. */
+    border: 2px solid transparent;
+    transition:
+      opacity 200ms ease-out,
+      visibility 200ms,
+      box-shadow 200ms ease-out,
+      scale 150ms ease-out;
+  }
+
+  .wa-fab:hover {
+    color: #fff;
+    box-shadow: 0 10px 25px -5px color-mix(in srgb, var(--wa-bg) 55%, transparent);
+  }
+
+  /* Pulso de atención: solo transform y opacidad, finito y opcional. */
+  .wa-fab::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--wa-bg);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wa-fab {
+      transition:
+        opacity 200ms ease-out,
+        visibility 300ms,
+        translate 300ms ease-out,
+        box-shadow 200ms ease-out,
+        scale 150ms ease-out;
+    }
+
+    .wa-fab:hover {
+      scale: 1.06;
+    }
+
+    .wa-fab:active {
+      scale: 0.96;
+    }
+
+    .wa-fab::before {
+      /* 3 × 1,4 s = 4,2 s: menos de 5 s, sin control de pausa (WCAG 2.2.2, Req. 19.9). */
+      animation: wa-pulso 1.4s ease-out 1.5s 3;
+    }
+  }
+
+  @keyframes wa-pulso {
+    from {
+      opacity: 0.55;
+      scale: 1;
+    }
+
+    to {
+      opacity: 0;
+      scale: 1.6;
+    }
+  }
+
+  /* Reubicación bajo 768 px con el Formulario_Contacto visible (Req. 12.5). */
+  @media (width < 48rem) {
+    .wa-fab[data-retirado] {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+
+      @media (prefers-reduced-motion: no-preference) {
+        translate: calc(100% + 2rem) 0;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .wa-fab {
+      border-color: ButtonText;
+      background-color: ButtonFace;
+      color: ButtonText;
+    }
+
+    .wa-fab::before {
+      display: none;
+    }
+  }
+</style>

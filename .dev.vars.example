@@ -1,0 +1,10 @@
+# Copia este archivo como `.dev.vars` (ignorado por Git) y completa los valores
+# para el desarrollo local. En producción usa `npx wrangler secret put <NOMBRE>`.
+#
+# Claves de prueba de Turnstile: https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+TURNSTILE_SECRET_KEY=
+MAIL_API_KEY=
+
+# Opcionales (valores por defecto en src/server/mailer.ts y src/config/site.ts):
+# MAIL_FROM=PuntoCloud <ventas@puntocloud.com.co>
+# MAIL_TO=ventas@puntocloud.com.co

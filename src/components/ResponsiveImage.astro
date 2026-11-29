@@ -1,0 +1,120 @@
+---
+/**
+ * ResponsiveImage — imagen optimizada en compilación (Req. 18.6, 18.7, 23.5).
+ *
+ * - Imágenes locales (`import foto from '../assets/foto.jpg'` o `image()` de las
+ *   content collections): `<picture>` de Astro con `<source>` AVIF y WebP, respaldo
+ *   en el formato original, `srcset` por ancho y `width`/`height` explícitos.
+ * - Rutas de texto (`/images/x.jpg` en `public/`): no se pueden transformar; se
+ *   emite un `<img>` con las mismas reglas de dimensiones y carga. Exigen `width`
+ *   y `height`.
+ *
+ * Carga: `loading="lazy"` por defecto. Para la imagen LCP (hero, imagen principal
+ * de la Ficha_Producto) pasar `priority`: se emite `fetchpriority="high"` sin
+ * `lazy`. Usar `priority` en una o, como mucho, dos imágenes por página.
+ *
+ * Texto alternativo: `alt` es obligatorio. Descriptivo en imágenes informativas;
+ * `alt=""` en imágenes decorativas.
+ *
+ * Uso:
+ *   <ResponsiveImage src={hero} alt="Terminal POS en un mostrador" width={1200} priority />
+ *   <ResponsiveImage src={producto.imagen} alt={producto.alt} width={480}
+ *     sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
+ */
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { HTMLAttributes } from 'astro/types';
+import {
+  IMAGE_FORMATS,
+  defaultSizes,
+  displayDimensions,
+  loadingAttributes,
+  responsiveWidths,
+} from '../lib/responsive-image';
+
+type ImgAttributes = Omit<
+  HTMLAttributes<'img'>,
+  'src' | 'srcset' | 'sizes' | 'alt' | 'width' | 'height' | 'loading' | 'decoding' | 'fetchpriority'
+>;
+
+interface BaseProps extends ImgAttributes {
+  /** Texto alternativo: descriptivo, o `""` si la imagen es decorativa. */
+  alt: string;
+  /** `sizes` del `srcset`. Por defecto: ancho del viewport hasta `width`. */
+  sizes?: string;
+  /** Anchos del `srcset`. Por defecto se calculan a partir de `width`. */
+  widths?: number[];
+  /** Imagen LCP: `fetchpriority="high"` y carga inmediata (sin `lazy`). */
+  priority?: boolean;
+  /** Calidad de compresión (Astro: 'low' | 'mid' | 'high' | 'max' o 1–100). */
+  quality?: 'low' | 'mid' | 'high' | 'max' | number;
+  /** Atributos del elemento `<picture>` (p. ej. `class`). */
+  pictureAttributes?: HTMLAttributes<'picture'>;
+}
+
+interface LocalProps extends BaseProps {
+  src: ImageMetadata;
+  /** Ancho máximo de presentación en px CSS. Por defecto, el ancho original. */
+  width?: number;
+  height?: number;
+}
+
+interface PublicPathProps extends BaseProps {
+  src: string;
+  width: number;
+  height: number;
+}
+
+export type Props = LocalProps | PublicPathProps;
+
+const {
+  src,
+  alt,
+  sizes,
+  widths,
+  priority = false,
+  quality,
+  pictureAttributes,
+  width: requestedWidth,
+  height: requestedHeight,
+  ...rest
+} = Astro.props as Props;
+
+if (typeof alt !== 'string' || (alt.length > 0 && alt.trim().length === 0)) {
+  throw new Error(
+    'ResponsiveImage: `alt` debe ser un texto descriptivo o "" para imágenes decorativas.',
+  );
+}
+
+const isLocal = typeof src !== 'string';
+const original = isLocal
+  ? { width: src.width, height: src.height }
+  : { width: requestedWidth!, height: requestedHeight! };
+const { width, height } = isLocal
+  ? displayDimensions(original, { width: requestedWidth, height: requestedHeight })
+  : displayDimensions(original);
+
+const loadAttrs = loadingAttributes(priority);
+const resolvedSizes = sizes ?? defaultSizes(width);
+const resolvedWidths = widths ?? (isLocal ? responsiveWidths(width, original.width) : undefined);
+---
+
+{
+  isLocal ? (
+    <Picture
+      {...rest}
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      widths={resolvedWidths}
+      sizes={resolvedSizes}
+      formats={[...IMAGE_FORMATS]}
+      quality={quality}
+      pictureAttributes={pictureAttributes}
+      {...loadAttrs}
+    />
+  ) : (
+    <img {...rest} src={src} alt={alt} width={width} height={height} {...loadAttrs} />
+  )
+}

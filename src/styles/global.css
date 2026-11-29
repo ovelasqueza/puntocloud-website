@@ -1,0 +1,533 @@
+@import "tailwindcss";
+
+/*
+ * Tokens de diseño de PuntoCloud (Sistema_Temas, Req. 21).
+ *
+ * Los valores crudos `--pc-<token>-light` / `--pc-<token>-dark` replican
+ * `src/styles/palette.ts` (la prueba `tests/unit/palette.test.ts` verifica que
+ * coincidan). Cada token resuelto `--pc-<token>` elige el valor del modo activo.
+ *
+ * Gancho del tema (consumido por ThemeToggle): el modo lo decide
+ * `<meta name="color-scheme">` en el `<head>`.
+ *   - `light` (valor por defecto, también sin JS y con el SO en oscuro): modo
+ *     claro. La preferencia del sistema operativo NO se consulta.
+ *   - `dark`: el Visitante lo eligió con el selector; el CSS lo refleja en la
+ *     propiedad `color-scheme` de `:root`, de la que dependen `light-dark()`,
+ *     los colores del sistema y los controles nativos.
+ *
+ * Degradados: los tokens `--pc-grad-*` y las intensidades `--pc-glow-*` están
+ * más abajo. Los porcentajes de `--pc-glow-*` replican `glowStrength` de
+ * `palette.ts`, que la prueba usa para verificar el contraste del texto en el
+ * peor caso de cada fondo con degradado.
+ */
+
+:root {
+  /* --- Valores crudos: modo claro --- */
+  --pc-canvas-light: #f8f9fe;
+  --pc-surface-light: #ffffff;
+  --pc-surface-alt-light: #eef1fb;
+  --pc-fg-light: #0f1530;
+  --pc-fg-muted-light: #3f4864;
+  --pc-border-light: #d8ddef;
+  --pc-border-strong-light: #6b7594;
+  --pc-primary-light: #1a56f0;
+  --pc-primary-hover-light: #1240c4;
+  --pc-on-primary-light: #ffffff;
+  --pc-secondary-light: #0b7189;
+  --pc-on-secondary-light: #ffffff;
+  --pc-accent-light: #0e7490;
+  --pc-on-accent-light: #ffffff;
+  --pc-success-light: #047857;
+  --pc-on-success-light: #ffffff;
+  --pc-error-light: #c01c28;
+  --pc-on-error-light: #ffffff;
+  --pc-warning-light: #a14f00;
+  --pc-on-warning-light: #ffffff;
+  --pc-focus-light: #1a56f0;
+
+  /* --- Valores crudos: modo oscuro --- */
+  --pc-canvas-dark: #0a0f24;
+  --pc-surface-dark: #121a36;
+  --pc-surface-alt-dark: #1a2447;
+  --pc-fg-dark: #f2f4fc;
+  --pc-fg-muted-dark: #aab3cf;
+  --pc-border-dark: #2b3760;
+  --pc-border-strong-dark: #7b87ad;
+  --pc-primary-dark: #6b97ff;
+  --pc-primary-hover-dark: #a3bfff;
+  --pc-on-primary-dark: #0a0f24;
+  --pc-secondary-dark: #2fd6ee;
+  --pc-on-secondary-dark: #03222a;
+  --pc-accent-dark: #67e8f9;
+  --pc-on-accent-dark: #021c22;
+  --pc-success-dark: #3ddc97;
+  --pc-on-success-dark: #03241a;
+  --pc-error-dark: #ff7b7b;
+  --pc-on-error-dark: #2b0606;
+  --pc-warning-dark: #ffc23d;
+  --pc-on-warning-dark: #2a1a00;
+  --pc-focus-dark: #ffd84d;
+
+  /* Área táctil mínima (Req. 22.2) y anillo de foco (Req. 23.4) */
+  --pc-touch-target: 44px;
+  --pc-focus-width: 3px;
+  --pc-focus-offset: 2px;
+
+  /* Respaldo sin `light-dark()`: modo claro (el valor por defecto). */
+  --pc-canvas: var(--pc-canvas-light);
+  --pc-surface: var(--pc-surface-light);
+  --pc-surface-alt: var(--pc-surface-alt-light);
+  --pc-fg: var(--pc-fg-light);
+  --pc-fg-muted: var(--pc-fg-muted-light);
+  --pc-border: var(--pc-border-light);
+  --pc-border-strong: var(--pc-border-strong-light);
+  --pc-primary: var(--pc-primary-light);
+  --pc-primary-hover: var(--pc-primary-hover-light);
+  --pc-on-primary: var(--pc-on-primary-light);
+  --pc-secondary: var(--pc-secondary-light);
+  --pc-on-secondary: var(--pc-on-secondary-light);
+  --pc-accent: var(--pc-accent-light);
+  --pc-on-accent: var(--pc-on-accent-light);
+  --pc-success: var(--pc-success-light);
+  --pc-on-success: var(--pc-on-success-light);
+  --pc-error: var(--pc-error-light);
+  --pc-on-error: var(--pc-on-error-light);
+  --pc-warning: var(--pc-warning-light);
+  --pc-on-warning: var(--pc-on-warning-light);
+  --pc-focus: var(--pc-focus-light);
+
+  /* Claro por defecto (también con el SO en oscuro); solo `dark` lo cambia. */
+  color-scheme: light;
+
+  /* Intensidades máximas de los tintes de marca (replican `glowStrength` de palette.ts). */
+  --pc-glow-soft: 8%;
+  --pc-glow-mid: 10%;
+  --pc-glow-strong: 18%;
+  /* Marcador de texto (`.pc-mark`): rotulador translúcido bajo el texto. */
+  --pc-mark: 32%;
+
+  /*
+   * Degradados de marca (azul → cian). Cada token es UNA imagen (`<image>`),
+   * pensada para `background-image`; el color de respaldo va aparte. Se anulan
+   * en colores forzados (más abajo).
+   */
+  --pc-grad-brand: linear-gradient(135deg, var(--pc-primary), var(--pc-accent));
+  --pc-grad-border: linear-gradient(135deg, var(--pc-primary), var(--pc-accent));
+  /* Borde suave: mezcla de marca con el borde neutro (no es fondo de texto). */
+  --pc-grad-edge: linear-gradient(135deg, color-mix(in srgb, var(--pc-primary) 40%, var(--pc-border)), color-mix(in srgb, var(--pc-accent) 40%, var(--pc-border)));
+  --pc-grad-tint: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), var(--pc-surface)),
+    color-mix(in srgb, var(--pc-accent) var(--pc-glow-soft), var(--pc-surface))
+  );
+  --pc-grad-band:
+    radial-gradient(56rem 24rem at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 70%),
+    radial-gradient(48rem 22rem at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-mid), transparent), transparent 70%);
+  --pc-grad-ambient:
+    radial-gradient(46rem 34rem at 100% 0%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-soft), transparent), transparent 70%),
+    radial-gradient(52rem 40rem at 0% 45%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-soft), transparent), transparent 70%),
+    radial-gradient(46rem 34rem at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-soft), transparent), transparent 70%);
+
+  /* Modo oscuro elegido con el selector (declarado al final por la anidación CSS). */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    /* En oscuro los tintes de marca aclaran más el fondo: intensidades menores. */
+    --pc-glow-soft: 6%;
+    --pc-glow-mid: 9%;
+    --pc-glow-strong: 12%;
+  }
+}
+
+/*
+ * Navegadores con `:has()` pero sin `light-dark()`: respetan el modo oscuro
+ * elegido con el selector de tema. Sin `:has()`, estas reglas se ignoran y el
+ * sitio queda en modo claro (el respaldo por defecto).
+ */
+@supports not (color: light-dark(white, black)) {
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    --pc-canvas: var(--pc-canvas-dark);
+    --pc-surface: var(--pc-surface-dark);
+    --pc-surface-alt: var(--pc-surface-alt-dark);
+    --pc-fg: var(--pc-fg-dark);
+    --pc-fg-muted: var(--pc-fg-muted-dark);
+    --pc-border: var(--pc-border-dark);
+    --pc-border-strong: var(--pc-border-strong-dark);
+    --pc-primary: var(--pc-primary-dark);
+    --pc-primary-hover: var(--pc-primary-hover-dark);
+    --pc-on-primary: var(--pc-on-primary-dark);
+    --pc-secondary: var(--pc-secondary-dark);
+    --pc-on-secondary: var(--pc-on-secondary-dark);
+    --pc-accent: var(--pc-accent-dark);
+    --pc-on-accent: var(--pc-on-accent-dark);
+    --pc-success: var(--pc-success-dark);
+    --pc-on-success: var(--pc-on-success-dark);
+    --pc-error: var(--pc-error-dark);
+    --pc-on-error: var(--pc-on-error-dark);
+    --pc-warning: var(--pc-warning-dark);
+    --pc-on-warning: var(--pc-on-warning-dark);
+    --pc-focus: var(--pc-focus-dark);
+  }
+}
+
+/* Camino moderno: `light-dark()` sigue el `color-scheme` calculado de cada elemento. */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --pc-canvas: light-dark(var(--pc-canvas-light), var(--pc-canvas-dark));
+    --pc-surface: light-dark(var(--pc-surface-light), var(--pc-surface-dark));
+    --pc-surface-alt: light-dark(var(--pc-surface-alt-light), var(--pc-surface-alt-dark));
+    --pc-fg: light-dark(var(--pc-fg-light), var(--pc-fg-dark));
+    --pc-fg-muted: light-dark(var(--pc-fg-muted-light), var(--pc-fg-muted-dark));
+    --pc-border: light-dark(var(--pc-border-light), var(--pc-border-dark));
+    --pc-border-strong: light-dark(var(--pc-border-strong-light), var(--pc-border-strong-dark));
+    --pc-primary: light-dark(var(--pc-primary-light), var(--pc-primary-dark));
+    --pc-primary-hover: light-dark(var(--pc-primary-hover-light), var(--pc-primary-hover-dark));
+    --pc-on-primary: light-dark(var(--pc-on-primary-light), var(--pc-on-primary-dark));
+    --pc-secondary: light-dark(var(--pc-secondary-light), var(--pc-secondary-dark));
+    --pc-on-secondary: light-dark(var(--pc-on-secondary-light), var(--pc-on-secondary-dark));
+    --pc-accent: light-dark(var(--pc-accent-light), var(--pc-accent-dark));
+    --pc-on-accent: light-dark(var(--pc-on-accent-light), var(--pc-on-accent-dark));
+    --pc-success: light-dark(var(--pc-success-light), var(--pc-success-dark));
+    --pc-on-success: light-dark(var(--pc-on-success-light), var(--pc-on-success-dark));
+    --pc-error: light-dark(var(--pc-error-light), var(--pc-error-dark));
+    --pc-on-error: light-dark(var(--pc-on-error-light), var(--pc-on-error-dark));
+    --pc-warning: light-dark(var(--pc-warning-light), var(--pc-warning-dark));
+    --pc-on-warning: light-dark(var(--pc-on-warning-light), var(--pc-on-warning-dark));
+    --pc-focus: light-dark(var(--pc-focus-light), var(--pc-focus-dark));
+  }
+}
+
+/*
+ * Modo de colores forzados (Alto contraste de Windows): los tokens pasan a
+ * colores del sistema para que SVG, bordes y foco sigan siendo visibles.
+ */
+@media (forced-colors: active) {
+  :root {
+    --pc-canvas: Canvas;
+    --pc-surface: Canvas;
+    --pc-surface-alt: Canvas;
+    --pc-fg: CanvasText;
+    --pc-fg-muted: CanvasText;
+    --pc-border: CanvasText;
+    --pc-border-strong: CanvasText;
+    --pc-primary: LinkText;
+    --pc-primary-hover: LinkText;
+    --pc-on-primary: Canvas;
+    --pc-secondary: CanvasText;
+    --pc-on-secondary: Canvas;
+    --pc-accent: CanvasText;
+    --pc-on-accent: Canvas;
+    --pc-success: CanvasText;
+    --pc-on-success: Canvas;
+    --pc-error: CanvasText;
+    --pc-on-error: Canvas;
+    --pc-warning: CanvasText;
+    --pc-on-warning: Canvas;
+    --pc-focus: Highlight;
+    --pc-grad-brand: none;
+    --pc-grad-border: none;
+    --pc-grad-edge: none;
+    --pc-grad-tint: none;
+    --pc-grad-band: none;
+    --pc-grad-ambient: none;
+  }
+}
+
+/* Mapeo de los tokens a utilidades de Tailwind (`bg-surface`, `text-fg-muted`, `border-border-strong`...). */
+@theme inline {
+  --color-canvas: var(--pc-canvas);
+  --color-surface: var(--pc-surface);
+  --color-surface-alt: var(--pc-surface-alt);
+  --color-fg: var(--pc-fg);
+  --color-fg-muted: var(--pc-fg-muted);
+  --color-border: var(--pc-border);
+  --color-border-strong: var(--pc-border-strong);
+  --color-primary: var(--pc-primary);
+  --color-primary-hover: var(--pc-primary-hover);
+  --color-on-primary: var(--pc-on-primary);
+  --color-secondary: var(--pc-secondary);
+  --color-on-secondary: var(--pc-on-secondary);
+  --color-accent: var(--pc-accent);
+  --color-on-accent: var(--pc-on-accent);
+  --color-success: var(--pc-success);
+  --color-on-success: var(--pc-on-success);
+  --color-error: var(--pc-error);
+  --color-on-error: var(--pc-on-error);
+  --color-warning: var(--pc-warning);
+  --color-on-warning: var(--pc-on-warning);
+  --color-focus: var(--pc-focus);
+}
+
+/* Área táctil mínima de 44 × 44 px para enlaces o botones con icono (`touch-target`). */
+@utility touch-target {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--pc-touch-target);
+  min-block-size: var(--pc-touch-target);
+}
+
+/*
+ * Banda de sección a todo el ancho con degradado suave (`.pc-band`): alterna con
+ * las secciones sobre fondo liso. El fondo va en un pseudoelemento detrás del
+ * contenido (`z-index: -1` dentro de un contexto de apilamiento propio), de modo
+ * que no cambia el diseño del contenido ni su contraste: el texto se verifica
+ * contra el peor caso `banda` de `palette.ts`.
+ */
+.pc-band {
+  position: relative;
+  isolation: isolate;
+}
+
+.pc-band::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: calc(50% - 50vw);
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--pc-surface-alt) 55%, var(--pc-surface));
+  background-image: var(--pc-grad-band);
+  border-block: 1px solid color-mix(in srgb, var(--pc-border) 70%, transparent);
+  pointer-events: none;
+}
+
+/*
+ * Palabra clave resaltada en un título (`.pc-mark`): rotulador translúcido
+ * detrás del texto con `text-decoration` (se pinta bajo los glifos). El texto
+ * conserva el color `fg`; el contraste se verifica en palette.test.ts.
+ */
+.pc-mark {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--pc-accent) var(--pc-mark), transparent);
+  text-decoration-thickness: 0.3em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: -0.08em;
+}
+
+/*
+ * Ritmo vertical compartido de las secciones: `--pc-section-pad` es el aire sobre
+ * y bajo cada sección; `--pc-section-gap` es la distancia entre el encabezado de
+ * sección y su contenido (la misma en todas las páginas, arriba y abajo del título).
+ */
+:root {
+  --pc-section-pad: clamp(2.5rem, 2rem + 4vw, 5rem);
+  --pc-section-gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+
+/*
+ * Encabezado de sección simétrico (`SectionHeading.astro`, también el h1 de
+ * `PageLayout`): todo centrado, rótulo opcional, título, barra de acento
+ * azul → cian centrada bajo el título y subtítulo de hasta 60 caracteres.
+ */
+.pc-heading {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.pc-heading__eyebrow {
+  margin: 0;
+  color: var(--pc-primary);
+  font-family: var(--font-family-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.pc-heading > :is(h1, h2, h3) {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.pc-heading > :is(h1, h2, h3)::after {
+  content: '';
+  display: block;
+  inline-size: 3.5rem;
+  block-size: 0.25rem;
+  margin: 1rem auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pc-primary), var(--pc-accent));
+}
+
+.pc-heading__sub {
+  margin: 0;
+  max-inline-size: 60ch;
+  color: var(--pc-fg-muted);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Título de página (h1 de PageLayout): algo más grande y con la misma separación. */
+.pc-heading--page {
+  margin-block-end: var(--pc-section-gap);
+}
+
+.pc-heading--page > h1 {
+  font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
+  line-height: 1.1;
+}
+
+.pc-heading--page .pc-heading__sub {
+  font-size: 1.125rem;
+}
+
+@media (forced-colors: active) {
+  .pc-heading > :is(h1, h2, h3)::after {
+    background: Highlight;
+  }
+}
+@media (forced-colors: active) {
+  .pc-band::before {
+    background: none;
+    border-block-color: CanvasText;
+  }
+
+  .pc-mark {
+    text-decoration-color: Highlight;
+    text-decoration-thickness: 0.12em;
+    text-underline-offset: 0.12em;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--pc-canvas);
+    color: var(--pc-fg);
+    accent-color: var(--pc-primary);
+  }
+
+  ::selection {
+    background-color: var(--pc-primary);
+    color: var(--pc-on-primary);
+  }
+
+  a {
+    color: var(--pc-primary);
+    text-underline-offset: 0.2em;
+  }
+
+  /*
+   * Fondo de la página: superficie con tres resplandores azul/cian muy suaves
+   * (solo CSS). `overflow-x: clip` evita el desplazamiento horizontal que
+   * provocarían las bandas a todo el ancho (`.pc-band`).
+   */
+  body {
+    background-color: var(--pc-surface);
+    background-image: var(--pc-grad-ambient);
+    background-repeat: no-repeat;
+    overflow-x: clip;
+  }
+
+  /*
+   * Anillo de foco visible (Req. 23.4). Se dibuja con `outline` separado del
+   * control por `outline-offset`, de modo que contrasta (≥ 3:1) contra los
+   * fondos neutros y se conserva en el modo de colores forzados.
+   */
+  :focus-visible {
+    outline: var(--pc-focus-width) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset);
+  }
+
+  /* Áreas táctiles mínimas en pantallas táctiles (Req. 22.2). */
+  @media (pointer: coarse) {
+    :where(
+        button,
+        select,
+        summary,
+        [role="button"],
+        input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"])
+      ) {
+      min-block-size: var(--pc-touch-target);
+    }
+
+    :where(button, [role="button"]) {
+      min-inline-size: var(--pc-touch-target);
+    }
+  }
+
+  /*
+   * En colores forzados los fondos de los botones desaparecen: un borde con
+   * color del sistema mantiene visible el límite de cada control.
+   */
+  @media (forced-colors: active) {
+    :where(button, [role="button"], input, select, textarea) {
+      border: 1px solid ButtonText;
+    }
+
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+/*
+ * Estado inicial de las animaciones (Motor_Animaciones, Req. 19), aplicado ANTES
+ * del primer pintado para que no haya parpadeo (visible → oculto → animado).
+ *
+ *  - Solo actúa con `html.js` (clase que añade un script en línea del <head>):
+ *    sin JavaScript no se oculta nada (Req. 19.4).
+ *  - Solo cubre los ganchos que el motor anima: el hero y los reveals.
+ *  - El motor añade `html.pc-anim` en cuanto aplica su propio estado inicial con
+ *    GSAP (mismo instante, sin pintado intermedio) y estas reglas dejan de
+ *    aplicar. Si GSAP no arranca, la animación `pc-reveal-fallback` revela todo
+ *    a los 2,5 s (debe coincidir con FALLBACK_REVEAL_MS).
+ *  - Los valores deben coincidir con `src/lib/animation-presets.ts`.
+ *  - Solo opacity y transform: no hay cambios de diseño (sin CLS).
+ */
+html.js:not(.pc-anim) :is(
+    [data-animate="hero-eyebrow"],
+    [data-animate="hero-title"],
+    [data-animate="hero-subtitle"],
+    [data-animate="hero-actions"],
+    [data-animate="hero-media"],
+    [data-animate="fade-up"],
+    [data-animate="footer"],
+    [data-animate="stagger"] [data-animate-item]
+  ) {
+  opacity: 0;
+  transform: var(--pc-from, translateY(28px));
+  animation: pc-reveal-fallback 0.2s linear 2.5s both;
+}
+
+html.js:not(.pc-anim) [data-animate="hero-eyebrow"],
+html.js:not(.pc-anim) [data-animate="hero-actions"] {
+  --pc-from: translateY(16px);
+}
+
+html.js:not(.pc-anim) [data-animate="hero-subtitle"] {
+  --pc-from: translateY(20px);
+}
+
+html.js:not(.pc-anim) [data-animate="hero-media"] {
+  --pc-from: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js:not(.pc-anim) :is(
+      [data-animate="hero-eyebrow"],
+      [data-animate="hero-title"],
+      [data-animate="hero-subtitle"],
+      [data-animate="hero-actions"],
+      [data-animate="hero-media"],
+      [data-animate="fade-up"],
+      [data-animate="footer"],
+      [data-animate="stagger"] [data-animate-item]
+    ) {
+    transform: none;
+  }
+}
+
+@keyframes pc-reveal-fallback {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

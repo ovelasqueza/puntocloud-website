@@ -1,0 +1,442 @@
+---
+/**
+ * Página_Inicio (Req. 2.1–2.6, 15.1).
+ *
+ * Hero con propuesta de valor y CTA (contacto + WhatsApp), tarjetas de las
+ * cuatro líneas de negocio, "Por qué elegir PuntoCloud" (seis beneficios
+ * cualitativos), preguntas frecuentes (desde la colección `faqs`,
+ * `pagina: /`) y sección final de conversión.
+ * JSON-LD `Organization` y `LocalBusiness` en el slot `jsonld`.
+ *
+ * TODO(cliente): añadir, cuando existan, logotipos/nombres de clientes,
+ * testimonios con nombre y tipo de negocio, y cifras reales y verificables
+ * (Req. 2.4, componente `TrustSignals`). No se inventan datos mientras tanto.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/sections/Hero.astro';
+import HeroEcosystem from '../components/sections/HeroEcosystem.astro';
+import ServiceCard, { type ServiceIcon } from '../components/sections/ServiceCard.astro';
+import Faq from '../components/sections/Faq.astro';
+import SectionHeading from '../components/sections/SectionHeading.astro';
+import Cta from '../components/Cta.astro';
+import { businessLines, contactPath } from '../config/site';
+import { assertContentIntegrity } from '../lib/content-loader';
+import { buildLocalBusiness, buildOrganization, buildWebSite, toJsonLd } from '../lib/structured-data';
+
+const descripciones: Record<ServiceIcon, string> = {
+  'software-pos':
+    'Vende, controla inventario y factura electrónicamente.',
+  'hardware-pos':
+    'Impresoras, lectores, cajones y equipos listos para instalar.',
+  'desarrollo-web':
+    'Sitios y tiendas en línea rápidos que convierten visitas en clientes.',
+  'soluciones-ia':
+    'Chatbots y automatizaciones que te ahorran horas cada semana.',
+};
+
+const servicios = businessLines.map((l) => ({
+  ...l,
+  descripcion: descripciones[l.id],
+}));
+
+const { faqs } = await assertContentIntegrity();
+const preguntas = faqs
+  .filter((f) => f.data.pagina === '/')
+  .sort((a, b) => a.id.localeCompare(b.id))
+  .map((f) => ({ pregunta: f.data.pregunta, respuesta: f.data.respuesta }));
+
+/** Argumentos de "Por qué elegir PuntoCloud" (texto tipográfico, sin tarjetas). */
+const beneficios = [
+  {
+    titulo: 'Soluciones a tu medida',
+    texto: 'Tecnología adaptada a las necesidades reales de tu negocio.',
+    // sliders-horizontal (estilo lucide)
+    icono: [
+      'M21 4h-7', 'M10 4H3', 'M21 12h-9', 'M8 12H3', 'M21 20h-5', 'M12 20H3',
+      'M14 2v4', 'M8 10v4', 'M16 18v4',
+    ],
+  },
+  {
+    titulo: 'Simplicidad y eficiencia',
+    texto: 'Herramientas fáciles de usar que optimizan tu trabajo diario.',
+    // zap
+    icono: [
+      'M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z',
+    ],
+  },
+  {
+    titulo: 'Tecnología en la nube',
+    texto: 'Accede a tus herramientas y gestiona tu negocio desde cualquier lugar.',
+    // cloud
+    icono: ['M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'],
+  },
+  {
+    titulo: 'Acompañamiento y soporte',
+    texto: 'Estamos para ayudarte cuando lo necesites.',
+    // headset
+    icono: [
+      'M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z',
+      'M21 16v2a4 4 0 0 1-4 4h-5',
+    ],
+  },
+  {
+    titulo: 'Soluciones integrales',
+    texto: 'Software, equipos POS, desarrollo web e inteligencia artificial.',
+    // layers
+    icono: [
+      'm12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z',
+      'm22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65',
+      'm22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65',
+    ],
+  },
+  {
+    titulo: 'Preparados para crecer',
+    texto: 'Soluciones escalables que evolucionan con tu negocio.',
+    // trending-up
+    icono: ['M16 7h6v6', 'm22 7-8.5 8.5-5-5L2 17'],
+  },
+];
+
+const jsonLd = [
+  toJsonLd(buildOrganization()),
+  toJsonLd(buildLocalBusiness()),
+  toJsonLd(buildWebSite()),
+];
+---
+
+<BaseLayout
+  title="PuntoCloud | Software POS, equipos y desarrollo web en Cali"
+  description="Software POS con facturación electrónica, equipos POS, desarrollo web e inteligencia artificial para negocios en Cali, Colombia y Latinoamérica."
+  path="/"
+  whatsappContexto={{ tipo: 'general' }}
+>
+  {jsonLd.map((json) => <script is:inline type="application/ld+json" set:html={json} slot="jsonld" />)}
+
+  <Hero
+    titulo="Vende más y trabaja menos con tecnología para"
+    resaltado="tu negocio"
+    subtitulo="Todo lo que tu negocio necesita para crecer: software de ventas e inventario, equipos POS, desarrollo web y soluciones de inteligencia artificial."
+  >
+    <Cta ctaId="hero-contacto" href={contactPath} size="lg">Cotizar</Cta>
+    <Cta ctaId="hero-whatsapp" variant="whatsapp" whatsapp={{ tipo: 'general' }} size="lg">
+      Escribir por WhatsApp
+    </Cta>
+    <HeroEcosystem slot="media" />
+  </Hero>
+
+  <section class="home-section" aria-labelledby="servicios-titulo">
+    <SectionHeading id="servicios-titulo">
+      Todo lo que tu negocio <span class="pc-mark">necesita</span>
+    </SectionHeading>
+    <ul class="home-services" data-animate="stagger">
+      {
+        servicios.map((s) => (
+          <li data-animate-item>
+            <ServiceCard nombre={s.nombre} descripcion={s.descripcion} href={s.ruta} icono={s.id} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="home-section why" aria-labelledby="beneficios-titulo">
+    <SectionHeading id="beneficios-titulo" class="why__heading">
+      Por qué elegir <span class="why__brand">PuntoCloud</span>
+    </SectionHeading>
+    <ul class="why__list" data-animate="stagger">
+      {
+        beneficios.map((b) => (
+          <li class="why__item" data-animate-item>
+            <svg
+              class="why__icon"
+              viewBox="0 0 24 24"
+              width="28"
+              height="28"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              {b.icono.map((d) => (
+                <path d={d} />
+              ))}
+            </svg>
+            <span class="why__rule" aria-hidden="true" />
+            <h3 class="why__title">{b.titulo}</h3>
+            <p class="why__text">{b.texto}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <Faq items={preguntas} titulo="Preguntas frecuentes" id="faq-inicio" />
+
+  <section class="home-cta" aria-labelledby="cta-final-titulo" data-animate="fade-up">
+    <h2 id="cta-final-titulo" class="home-cta__title">¿Listo para <span class="pc-mark">empezar</span>?</h2>
+    <p class="home-cta__text">
+      Cuéntanos qué necesitas y te respondemos con una propuesta.
+    </p>
+    <div class="home-cta__actions">
+      <Cta ctaId="final-contacto" href={contactPath} size="lg">Cotizar ahora</Cta>
+      <Cta ctaId="final-whatsapp" variant="whatsapp" whatsapp={{ tipo: 'general' }} size="lg">
+        Escribir por WhatsApp
+      </Cta>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .home-section {
+    display: grid;
+    gap: var(--pc-section-gap);
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding-block: var(--pc-section-pad);
+    padding-inline: clamp(1rem, 4vw, 2rem);
+  }
+
+  .home-services {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* El li llena la fila del grid y su contenido (tarjeta) ocupa toda la altura. */
+  .home-services > li {
+    display: grid;
+  }
+
+  /*
+   * "Por qué elegir": banda azul marino a todo el ancho, igual en tema claro y
+   * oscuro (colores fijos locales, sin tokens del tema). Texto tipográfico sin
+   * cajas. Fondo a todo el ancho con pseudoelemento de 100vw (como `.pc-band`;
+   * `body` recorta el desbordamiento horizontal). La sección no tiene fondo
+   * propio: el color nace de las cuatro esquinas (degradados radiales) y una
+   * máscara vertical lo desvanece arriba y abajo hasta dejar ver el fondo de la
+   * página (--pc-canvas del tema activo), sin corte brusco.
+   * La zona de desvanecido mide 85 % del padding vertical, así el texto queda
+   * siempre en la zona 100 % opaca de la máscara.
+   * Contraste (calculado): la descripción #e6eefb sobre el punto más claro donde
+   * puede haber texto (#0e5a7a atenuado por el degradado + puntos blancos 5 %
+   * ≈ #1c7290 como máximo) ≈ 4,7:1; sobre el resto (base #0a2260 y azul #0b3b8c)
+   * supera 9:1. El título blanco y el icono #67e8f9 (≥ 3:1, decorativo) quedan
+   * por encima. Sin soporte de `mask-image` se ve el degradado completo.
+   */
+  .why {
+    --why-ink: #ffffff;
+    --why-soft: #e6eefb;
+    --why-cyan: #67e8f9;
+    --why-cyan-pale: #cffafe;
+    --why-pad: clamp(4rem, 8vw, 6.5rem);
+    --why-fade: calc(var(--why-pad) * 0.3);
+    --why-mask: none;
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--why-pad);
+    color: var(--why-soft);
+  }
+
+  .why::before,
+  .why::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(50% - 50vw);
+    z-index: -1;
+    pointer-events: none;
+    -webkit-mask-image: var(--why-mask);
+    mask-image: var(--why-mask);
+  }
+
+  .why::before {
+    background:
+      radial-gradient(ellipse 60% 70% at 0% 0%, #0b3b8c 0%, transparent 70%),
+      radial-gradient(ellipse 60% 70% at 100% 0%, #0e5a7a 0%, transparent 65%),
+      radial-gradient(ellipse 60% 70% at 0% 100%, #0a2a6e 0%, transparent 70%),
+      radial-gradient(ellipse 60% 70% at 100% 100%, #0b3b8c 0%, transparent 70%),
+      linear-gradient(#0a2260, #0a2260);
+  }
+
+  /* Trama de puntos muy tenue; usa la misma máscara vertical. */
+  .why::after {
+    background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1.5px);
+    background-size: 24px 24px;
+  }
+  .why :global(.pc-heading) {
+    color: var(--why-ink);
+    font-family: var(--font-family-display);
+  }
+
+  .why :global(.pc-heading > h2) {
+    font-weight: 800;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    color: var(--why-ink);
+  }
+
+  .why :global(.pc-heading > h2)::after {
+    background: linear-gradient(90deg, var(--why-cyan), transparent);
+  }
+
+  .why__brand {
+    color: var(--why-cyan-pale);
+    background: linear-gradient(90deg, #67e8f9, #ffffff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .why__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(3rem, 2.4rem + 2vw, 4rem) clamp(2rem, 1rem + 4vw, 4.5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (width >= 40rem) {
+    .why__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (width >= 64rem) {
+    .why__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .why__item {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 0.75rem;
+    text-align: start;
+  }
+
+  .why__icon {
+    inline-size: 28px;
+    block-size: 28px;
+    color: var(--why-cyan);
+    flex: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .why__icon {
+      transition: filter 0.3s ease;
+    }
+    .why__item:hover .why__icon {
+      filter: drop-shadow(0 0 6px rgb(103 232 249 / 0.75)) drop-shadow(0 0 14px rgb(103 232 249 / 0.4));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .why__icon {
+      transition: none;
+    }
+  }
+
+  /* Acento corto en lugar de caja o regla: separa icono y título. */
+  .why__rule {
+    inline-size: 28px;
+    block-size: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--why-cyan), transparent);
+  }
+
+  .why__title {
+    margin: 0.25rem 0 0;
+    color: var(--why-ink);
+    font-family: var(--font-family-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .why__text {
+    margin: 0;
+    max-inline-size: 34ch;
+    color: var(--why-soft);
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .home-cta {
+    display: grid;
+    gap: 1rem;
+    justify-items: center;
+    text-align: center;
+    max-inline-size: 72rem;
+    margin: clamp(1rem, 4vw, 3rem) auto clamp(2.5rem, 2rem + 4vw, 5rem);
+    padding: clamp(1.75rem, 1rem + 4vw, 3.5rem);
+    border-radius: 2rem;
+    border: 1.5px solid transparent;
+    background:
+      radial-gradient(40rem 20rem at 100% 0%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 70%) padding-box,
+      radial-gradient(36rem 20rem at 0% 100%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 70%) padding-box,
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-border) border-box;
+    box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }  .home-cta__title {
+    margin: 0;
+    font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .home-cta__text {
+    margin: 0;
+    max-inline-size: 60ch;
+    color: var(--pc-fg-muted);
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+  .home-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+  }
+
+  @media (forced-colors: active) {
+    .why::before {
+      background: Canvas;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .why::after {
+      display: none;
+    }
+    .why,
+    .why :global(.pc-heading),
+    .why :global(.pc-heading > h2),
+    .why__title,
+    .why__text {
+      color: CanvasText;
+    }
+    .why :global(.pc-heading > h2)::after,
+    .why__rule {
+      background: CanvasText;
+    }
+    .why__icon {
+      color: CanvasText;
+    }
+    .why__brand {
+      forced-color-adjust: none;
+      color: CanvasText;
+      background: none;
+      -webkit-text-fill-color: currentColor;
+    }
+    .home-cta {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+  }
+</style>

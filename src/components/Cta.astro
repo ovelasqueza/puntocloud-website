@@ -1,0 +1,156 @@
+---
+/**
+ * CTA (llamado a la acción) del Sitio_Web.
+ *
+ * Renderiza un `<a>` con `data-cta-id`; la delegación de clics de
+ * `src/scripts/tracker.ts` registra `cta_click` con ese identificador y la
+ * página de origen (Req. 13.1). Los CTA que abren WhatsApp (variante
+ * `whatsapp`, prop `whatsapp` o `href` hacia `https://wa.me/`) llevan además
+ * `data-whatsapp` y registran `whatsapp_click` (Req. 13.2).
+ *
+ * El `ctaId` se valida en compilación con las mismas reglas del
+ * Rastreador_Conversiones: un identificador inválido detiene la compilación.
+ *
+ * Variantes: `primary` (degradado primario → acento, el más llamativo),
+ * `secondary`, `whatsapp` y `ghost` (contorno). Tamaños `sm`, `md` y `lg`;
+ * todos con área táctil mínima de 44 px (Req. 22.2).
+ *
+ * Requisitos: 12.2, 13.1, 13.2, 22.2, 26.4
+ */
+import WhatsAppIcon from './WhatsAppIcon.astro';
+import { buildEventPayload } from '../lib/analytics';
+import { externalLinkAttrs } from '../lib/links';
+import { WHATSAPP_BASE_URL, buildWhatsAppLinkFor, type WhatsAppContext } from '../lib/whatsapp';
+
+export type CtaVariant = 'primary' | 'secondary' | 'whatsapp' | 'ghost';
+export type CtaSize = 'sm' | 'md' | 'lg';
+
+interface Props {
+  /** Identificador estable del CTA para la analítica (p. ej. `hero-contacto`). */
+  ctaId: string;
+  /** Destino. Opcional solo si se indica `whatsapp`. */
+  href?: string;
+  /** Contexto del Mensaje_Prellenado; construye el enlace de WhatsApp si no hay `href`. */
+  whatsapp?: WhatsAppContext;
+  variant?: CtaVariant;
+  size?: CtaSize;
+  /** Abre en una pestaña nueva. Por defecto, solo los enlaces de WhatsApp. */
+  nuevaPestana?: boolean;
+  /** Muestra una flecha final. Por defecto, solo en la variante `primary`. */
+  flecha?: boolean;
+  /** Ocupa todo el ancho disponible. */
+  block?: boolean;
+  class?: string;
+}
+
+const {
+  ctaId,
+  href: hrefProp,
+  whatsapp,
+  variant = 'primary',
+  size = 'md',
+  flecha = variant === 'primary',
+  block = false,
+  class: className,
+} = Astro.props;
+
+// Falla la compilación con un mensaje claro si el identificador no es válido.
+const { ctaId: idValido } = buildEventPayload('cta_click', { ctaId, paginaOrigen: '/' });
+
+const href = hrefProp ?? (whatsapp ? buildWhatsAppLinkFor(whatsapp) : undefined);
+if (!href) {
+  throw new Error(`El CTA "${idValido}" necesita \`href\` o un contexto \`whatsapp\`.`);
+}
+
+const abreWhatsApp = variant === 'whatsapp' || whatsapp !== undefined || href.startsWith(WHATSAPP_BASE_URL);
+const nuevaPestana = Astro.props.nuevaPestana ?? abreWhatsApp;
+const linkAttrs = externalLinkAttrs(href, nuevaPestana);
+
+const base = [
+  'cta group relative isolate inline-flex items-center justify-center gap-2 rounded-full',
+  'font-semibold leading-tight no-underline text-balance text-center',
+  // Borde transparente: en colores forzados se pinta con el color del sistema.
+  'border-2 border-transparent',
+  'transition-[background-color,color,border-color,box-shadow,translate,scale] duration-200 ease-out',
+  'motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98]',
+];
+
+const variants: Record<CtaVariant, string> = {
+  primary: [
+    'bg-primary bg-linear-to-r from-primary to-accent text-on-primary',
+    'shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-accent/40 hover:text-on-primary',
+  ].join(' '),
+  secondary: 'bg-secondary text-on-secondary shadow-md shadow-secondary/25 hover:shadow-lg hover:text-on-secondary',
+  whatsapp: 'bg-success text-on-success shadow-lg shadow-success/30 hover:shadow-xl hover:text-on-success',
+  ghost: 'border-primary bg-transparent text-primary hover:bg-primary hover:text-on-primary',
+};
+
+const sizes: Record<CtaSize, string> = {
+  sm: 'min-h-11 px-4 py-2 text-sm',
+  md: 'min-h-12 px-6 py-3 text-base',
+  lg: 'min-h-14 px-8 py-4 text-lg',
+};
+
+const iconSize: Record<CtaSize, string> = { sm: 'size-4', md: 'size-5', lg: 'size-6' };
+---
+
+<a
+  href={href}
+  {...linkAttrs}
+  class:list={[base, variants[variant], sizes[size], block && 'w-full', className]}
+  data-cta-id={idValido}
+  data-cta-variant={variant}
+  data-whatsapp={abreWhatsApp ? '' : undefined}
+>
+  {
+    variant === 'whatsapp' && (
+      <WhatsAppIcon class={`${iconSize[size]} shrink-0`} />
+    )
+  }
+  <span><slot /></span>
+  {
+    flecha && (
+      <svg class:list={[iconSize[size], 'shrink-0 transition-transform duration-200 ease-out motion-safe:group-hover:translate-x-1']} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </svg>
+    )
+  }
+  {linkAttrs.target && <span class="sr-only"> (se abre en una pestaña nueva)</span>}
+</a>
+
+<script>
+  import { installClickTracking } from '../scripts/tracker';
+
+  installClickTracking();
+</script>
+
+<style>
+  /*
+   * Botón secundario (`ghost`): relleno opaco con un tinte azul/cian muy suave
+   * (peor caso `boton-secundario` de palette.ts) para que el texto `primary` no
+   * se pierda sobre los resplandores del hero. Al pasar el cursor, Tailwind
+   * pinta el fondo `primary` y el degradado se retira.
+   */
+  .cta[data-cta-variant='ghost'] {
+    background-color: var(--pc-surface);
+    background-image: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--pc-primary) var(--pc-glow-soft), var(--pc-surface)),
+      color-mix(in srgb, var(--pc-accent) var(--pc-glow-soft), var(--pc-surface))
+    );
+    font-weight: 700;
+  }
+
+  .cta[data-cta-variant='ghost']:hover {
+    background-color: var(--pc-primary);
+    background-image: none;
+  }
+
+  @media (forced-colors: active) {
+    .cta[data-cta-variant='ghost'] {
+      background-image: none;
+      border-color: ButtonText;
+    }
+  }
+</style>

@@ -1,0 +1,205 @@
+---
+/**
+ * ArticleCard — tarjeta de un Articulo del blog (Req. 17.1, 22.4).
+ *
+ * Muestra imagen, categoría, título (enlace principal, extendido a toda la
+ * tarjeta), extracto y fecha de publicación. `minutosLectura` es opcional.
+ *
+ * La fecha se formatea en `es-CO` con zona UTC para que el día mostrado no
+ * cambie según la zona horaria del servidor de compilación; el atributo
+ * `datetime` conserva el valor ISO completo.
+ *
+ * Adaptación por contenedor: en columna por defecto; con ≥ 36rem de ancho de
+ * contenedor la imagen pasa a un lado.
+ */
+import type { ImageMetadata } from 'astro';
+import ResponsiveImage from '../ResponsiveImage.astro';
+
+export interface Props {
+  titulo: string;
+  extracto: string;
+  categoria: string;
+  fecha: Date;
+  /** Ruta del Articulo. */
+  href: string;
+  imagen: { src: ImageMetadata | string; alt: string };
+  minutosLectura?: number;
+  ancho?: number;
+  alto?: number;
+  prioridad?: boolean;
+  nivel?: 2 | 3 | 4;
+  class?: string;
+}
+
+const {
+  titulo,
+  extracto,
+  categoria,
+  fecha,
+  href,
+  imagen,
+  minutosLectura,
+  ancho = 640,
+  alto = 360,
+  prioridad = false,
+  nivel = 3,
+  class: className,
+} = Astro.props;
+
+const Heading = `h${nivel}` as 'h3';
+const fechaTexto = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'UTC' }).format(fecha);
+const imageProps =
+  typeof imagen.src === 'string'
+    ? { src: imagen.src, width: ancho, height: alto }
+    : { src: imagen.src, width: Math.min(imagen.src.width, 640) };
+---
+
+<div class:list={['article-card-host', className]}>
+  <article class="article-card" data-animate="fade-up">
+    <ResponsiveImage
+      {...imageProps}
+      alt={imagen.alt}
+      sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 92vw"
+      priority={prioridad}
+      class="article-card__img"
+    />
+    <header class="article-card__header">
+      <p class="article-card__category">{categoria}</p>
+      <Heading class="article-card__title">
+        <a class="article-card-link" href={href}>{titulo}</a>
+      </Heading>
+    </header>
+    <p class="article-card__excerpt">{extracto}</p>
+    <footer class="article-card__footer">
+      <time datetime={fecha.toISOString()}>{fechaTexto}</time>
+      {minutosLectura !== undefined && <span>· {minutosLectura} min de lectura</span>}
+    </footer>
+  </article>
+</div>
+
+<style>
+  .article-card-host {
+    container-type: inline-size;
+    container-name: article-card;
+    block-size: 100%;
+  }
+
+  .article-card {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    block-size: 100%;
+    padding: 0.75rem 0.75rem 1.25rem;
+    border: 1px solid var(--pc-border);
+    border-radius: 1.25rem;
+    background-color: var(--pc-surface);
+    overflow: clip;
+    transition:
+      translate 200ms ease-out,
+      box-shadow 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+
+  .article-card :global(.article-card__img),
+  .article-card :global(picture img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0.9rem;
+    background: var(--pc-surface-alt);
+  }
+
+  .article-card > :not(picture, img) {
+    padding-inline: 0.5rem;
+  }
+
+  .article-card__header {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .article-card__category {
+    justify-self: start;
+    margin: 0;
+    padding: 0.15rem 0.7rem;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--pc-primary) 14%, var(--pc-surface));
+    color: var(--pc-primary);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .article-card__title {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 800;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .article-card-link {
+    color: var(--pc-fg);
+    text-decoration: none;
+  }
+  .article-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .article-card-link:focus-visible {
+    outline: none;
+  }
+  .article-card:has(.article-card-link:focus-visible) {
+    outline: var(--pc-focus-width) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset);
+  }
+
+  .article-card__excerpt {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  .article-card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    color: var(--pc-fg-muted);
+    font-size: 0.875rem;
+  }
+
+  .article-card:has(.article-card-link:hover) {
+    border-color: var(--pc-primary);
+    box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .article-card:has(.article-card-link:hover) {
+      translate: 0 -4px;
+    }
+  }
+
+  @container article-card (min-width: 36rem) {
+    .article-card:has(> picture, > img) {
+      grid-template-columns: minmax(0, 15rem) 1fr;
+      column-gap: 1.25rem;
+    }
+    .article-card:has(> picture, > img) > :global(picture),
+    .article-card:has(> picture, > img) > :global(img) {
+      grid-row: 1 / span 3;
+    }
+    .article-card:has(> picture, > img) > :not(picture, img) {
+      grid-column: 2;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .article-card {
+      border-color: CanvasText;
+    }
+  }
+</style>

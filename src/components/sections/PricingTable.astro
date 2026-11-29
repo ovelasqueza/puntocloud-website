@@ -1,0 +1,284 @@
+---
+/**
+ * PricingTable — tabla de planes o paquetes (Req. 3.2, 4.4, 9.1, 9.5).
+ *
+ * Sirve para los planes del software POS (precio mensual) y para los paquetes
+ * de desarrollo web (precio "desde"). Cada plan muestra su nombre, el precio
+ * con `PriceTag` (`formatCOP` + leyenda de IVA) y la lista de funciones
+ * incluidas; opcionalmente un CTA por plan.
+ *
+ * Entrada: acepta `PlanPOS` de `site.ts` (`precioMensual`, siempre en
+ * periodicidad mensual) o `PricingItem` (`precio`). Los planes se presentan
+ * como tarjetas comparables en una lista (`<ul>`), que en móvil se apilan y en
+ * contenedores anchos se colocan en columnas; así la información no depende de
+ * un `<table>` con desplazamiento horizontal (Req. 22.1).
+ *
+ * `ivaIncluido`: los planes POS no declaran si incluyen IVA; el valor por
+ * defecto del componente es `false` ("más IVA"). TODO(cliente): confirmar.
+ * Un `PricingItem` puede sobrescribirlo.
+ *
+ * El plan `destacado` lleva un borde con degradado y la etiqueta "Más
+ * popular" (texto, no solo color).
+ */
+import Cta from '../Cta.astro';
+import PriceTag from './PriceTag.astro';
+import type { PlanPOS } from '../../config/site';
+
+export interface PricingItem {
+  id: string;
+  nombre: string;
+  precio: number;
+  funciones: string[];
+  descripcion?: string;
+  destacado?: boolean;
+  ivaIncluido?: boolean;
+}
+
+export interface Props {
+  planes: Array<PlanPOS | PricingItem>;
+  /** Título accesible de la lista (por ejemplo "Planes del software POS"). */
+  titulo: string;
+  /** Sufijo de periodicidad ("/mes"). Usar solo con precios periódicos. */
+  periodo?: string;
+  /** Antepone "Desde" al precio (paquetes). */
+  desde?: boolean;
+  /** Valor por defecto de la leyenda de IVA. */
+  ivaIncluido?: boolean;
+  /** Destino del CTA de cada plan (o función que lo calcula por plan). Sin él no se muestran CTA. */
+  ctaHref?: string | ((plan: { id: string; nombre: string }) => string);
+  ctaEtiqueta?: string;
+  /** Prefijo del identificador de CTA (`<prefijo>-<plan.id>`). */
+  ctaPrefijo?: string;
+  /** Muestra la leyenda de IVA en cada plan (Req. 9.5). Solo `false` por decisión del dueño. */
+  mostrarIva?: boolean;
+  /** Nivel del encabezado de cada plan. */
+  nivel?: 3 | 4;
+  class?: string;
+}
+
+const {
+  planes,
+  titulo,
+  periodo,
+  desde = false,
+  ivaIncluido = false,
+  ctaHref,
+  ctaEtiqueta = 'Elegir plan',
+  ctaPrefijo = 'plan',
+  mostrarIva = true,
+  nivel = 3,
+  class: className,
+} = Astro.props;
+
+const Heading = `h${nivel}` as 'h3';
+const items = planes.map((p) => ({
+  id: p.id,
+  nombre: p.nombre,
+  precio: 'precioMensual' in p ? p.precioMensual : p.precio,
+  periodo: 'precioMensual' in p ? '/mes' : periodo,
+  funciones: p.funciones,
+  descripcion: 'descripcion' in p ? p.descripcion : undefined,
+  destacado: p.destacado === true,
+  ivaIncluido: 'ivaIncluido' in p && p.ivaIncluido !== undefined ? p.ivaIncluido : ivaIncluido,
+}));
+---
+
+{
+  items.length > 0 && (
+    <div class:list={['pricing', className]}>
+      <ul class:list={['pricing__list', items.length === 2 && 'pricing__list--duo']} aria-label={titulo} data-animate="stagger">
+        {items.map((plan) => (
+          <li class="pricing__host" data-animate-item>
+            <article class:list={['plan', plan.destacado && 'plan--featured']} data-plan={plan.id}>
+              <header class="plan__header">
+                {plan.destacado && <p class="plan__badge">Más popular</p>}
+                <Heading class="plan__name">{plan.nombre}</Heading>
+                {plan.descripcion && <p class="plan__desc">{plan.descripcion}</p>}
+              </header>
+              <PriceTag
+                precio={plan.precio}
+                ivaIncluido={plan.ivaIncluido}
+                mostrarIva={mostrarIva}
+                periodo={plan.periodo}
+                desde={desde}
+                size="lg"
+              />
+              <ul class="plan__features">
+                {plan.funciones.map((f) => (
+                  <li>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              {ctaHref && (
+                <footer class="plan__footer">
+                  <Cta
+                    ctaId={`${ctaPrefijo}-${plan.id}`}
+                    href={typeof ctaHref === 'function' ? ctaHref({ id: plan.id, nombre: plan.nombre }) : ctaHref}
+                    variant={plan.destacado ? 'primary' : 'ghost'}
+                    block
+                  >
+                    {ctaEtiqueta}
+                    <span class="sr-only"> {plan.nombre}</span>
+                  </Cta>
+                </footer>
+              )}
+            </article>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+<style>
+  .pricing__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Dos planes: tarjetas iguales y centradas, sin estirarse al ancho completo. */
+  .pricing__list--duo {
+    max-inline-size: 52rem;
+    margin-inline: auto;
+  }
+
+  .pricing__host {
+    container-type: inline-size;
+  }
+
+  .plan {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    block-size: 100%;
+    padding: 1.75rem;
+    border: 2px solid transparent;
+    border-radius: 1.5rem;
+    background:
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+  }
+
+  .plan--featured {
+    border-color: transparent;
+    background:
+      radial-gradient(70% 45% at 100% 0%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-mid), transparent), transparent 80%) padding-box,
+      radial-gradient(70% 45% at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 80%) padding-box,
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-border) border-box;
+    box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--pc-primary) 65%, transparent);
+  }
+
+  .plan__header {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+  }
+
+  /* La etiqueta se posa sobre el borde superior: no desplaza el contenido de la tarjeta. */
+  .plan__badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    margin: 0;
+    padding: 0.2rem 0.875rem;
+    border-radius: 999px;
+    background: var(--pc-grad-brand);
+    color: var(--pc-on-primary);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .plan__name {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .plan__desc {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .plan__features {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .plan__features li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.6rem;
+    align-items: start;
+    line-height: 1.45;
+  }
+  .plan__features svg {
+    margin-block-start: 0.1em;
+    color: var(--pc-success);
+  }
+
+  /* Botón anclado al fondo: ambas tarjetas lo alinean aunque las listas difieran. */
+  .plan__footer {
+    margin-block-start: auto;
+    padding-block-start: 0.25rem;
+  }
+
+  /*
+   * Mismo peso en ambos botones: el plan no destacado usa un contorno azul
+   * sólido de 2 px, texto azul sobre blanco opaco (sin tinte que parezca
+   * deshabilitado) y se rellena al pasar el cursor o enfocar.
+   */
+  .plan__footer :global(a.cta) {
+    min-block-size: 3.5rem;
+    padding-block: 0.875rem;
+    padding-inline: 1.5rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+  .plan__footer :global(a.cta[data-cta-variant='ghost']) {
+    border-color: var(--pc-primary);
+    background-color: var(--pc-surface);
+    background-image: none;
+    color: var(--pc-primary);
+  }
+  .plan__footer :global(a.cta[data-cta-variant='ghost']:hover),
+  .plan__footer :global(a.cta[data-cta-variant='ghost']:focus-visible) {
+    background-color: var(--pc-primary);
+    color: var(--pc-on-primary);
+  }
+
+  @container (min-width: 26rem) {
+    .plan {
+      padding: 2rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .plan,
+    .plan--featured {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+  }
+</style>

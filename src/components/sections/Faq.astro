@@ -1,0 +1,160 @@
+---
+/**
+ * Faq — preguntas frecuentes (Req. 2.5, 3.5, 15.4).
+ *
+ * Una sola fuente de datos: la lista `items` alimenta tanto los `<details>`
+ * visibles como el bloque JSON-LD `FAQPage`, de modo que las preguntas y
+ * respuestas del JSON-LD son exactamente las visibles (Req. 15.4). Los textos
+ * se recortan una vez (`trim`) antes de usarse en ambos lados.
+ *
+ * Accesibilidad (guía `accordion`): elementos `<details>/<summary>` nativos
+ * dentro de una `<section>` con nombre (el `<h2>`). No hay encabezados dentro
+ * de `<summary>`, ni navegación con flechas, ni exclusividad (`name`), para no
+ * mover contenido bajo ampliadores de pantalla. Las respuestas cerradas siguen
+ * siendo encontrables con "Buscar en la página" (`::details-content`).
+ *
+ * Sin items no se renderiza nada (ni sección ni JSON-LD).
+ */
+import SectionHeading from './SectionHeading.astro';
+import { buildFaqPage, toJsonLd } from '../../lib/structured-data';
+
+export interface FaqItem {
+  pregunta: string;
+  respuesta: string;
+}
+
+export interface Props {
+  items: FaqItem[];
+  titulo?: string;
+  /** Identificador del encabezado; debe ser único en la página. */
+  id?: string;
+  class?: string;
+}
+
+const { items, titulo = 'Preguntas frecuentes', id = 'faq', class: className } = Astro.props;
+
+const visibles = items.map((i) => ({ pregunta: i.pregunta.trim(), respuesta: i.respuesta.trim() }));
+const jsonLd = visibles.length > 0 ? toJsonLd(buildFaqPage(visibles)) : '';
+---
+
+{
+  visibles.length > 0 && (
+    <>
+      <section class:list={['faq', className]} aria-labelledby={`${id}-titulo`}>
+        <SectionHeading id={`${id}-titulo`}>{titulo}</SectionHeading>
+        <div class="faq__list" data-animate="stagger">
+          {visibles.map((item) => (
+            <details class="faq__item" data-animate-item>
+              <summary class="faq__question">{item.pregunta}</summary>
+              <p class="faq__answer">{item.respuesta}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <script is:inline type="application/ld+json" set:html={jsonLd} />
+    </>
+  )
+}
+
+<style>
+  .faq {
+    display: grid;
+    gap: var(--pc-section-gap);
+    max-inline-size: 52rem;
+    margin-inline: auto;
+    padding-block: var(--pc-section-pad);
+    padding-inline: clamp(1rem, 4vw, 2rem);
+  }
+
+  .faq__list {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .faq__item {
+    border: 1px solid var(--pc-border);
+    border-radius: 1rem;
+    background-color: var(--pc-surface);
+    transition:
+      border-color 200ms ease-out,
+      box-shadow 200ms ease-out;
+  }
+  .faq__item[open] {
+    border-color: var(--pc-primary);
+    background-image: var(--pc-grad-tint);
+    box-shadow: 0 14px 34px -20px color-mix(in srgb, var(--pc-primary) 60%, transparent);
+  }
+
+  /* El marcador se dibuja con ::before, justo antes del texto (no al extremo). */
+  .faq__question {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-block-size: var(--pc-touch-target);
+    padding: 1rem 1.25rem;
+    border-radius: inherit;
+    list-style: none;
+    cursor: pointer;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--pc-fg);
+  }
+  .faq__question::-webkit-details-marker {
+    display: none;
+  }
+  .faq__question::before {
+    content: '';
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: 0.1em;
+    background-color: var(--pc-primary);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+    rotate: -90deg;
+  }
+  .faq__question:dir(rtl)::before {
+    rotate: 90deg;
+  }
+  .faq__item[open] > .faq__question::before {
+    rotate: 0deg;
+  }
+
+  .faq__answer {
+    margin: 0;
+    padding: 0 1.25rem 1.25rem 3.25rem;
+    color: var(--pc-fg-muted);
+    line-height: 1.65;
+    text-wrap: pretty;
+    white-space: pre-line;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .faq__question::before {
+      transition: rotate 200ms ease-out;
+    }
+    /* Mejora progresiva: sin interpolate-size los ítems abren al instante. */
+    @supports (interpolate-size: allow-keywords) {
+      .faq__item {
+        interpolate-size: allow-keywords;
+      }
+      .faq__item::details-content {
+        overflow: clip;
+        contain: layout;
+        transition: block-size 250ms ease-in-out, content-visibility 250ms allow-discrete;
+      }
+      .faq__item:not([open])::details-content {
+        block-size: 0;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .faq__item {
+      border-color: CanvasText;
+    }
+    .faq__question::before {
+      background-color: CanvasText;
+    }
+  }
+</style>

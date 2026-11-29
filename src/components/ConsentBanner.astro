@@ -1,0 +1,87 @@
+---
+/**
+ * Banner_Consentimiento (Req. 13.4, 13.5, 13.6).
+ *
+ * Barra compacta, fija en la parte inferior y no modal: no atrapa el foco, no
+ * vuelve inerte el resto de la página y no mueve el contenido (se superpone con
+ * `position: fixed`, sin CLS). Es un punto de referencia `region` con nombre
+ * accesible "Aviso de cookies".
+ *
+ * Se renderiza con `hidden` y solo el script lo revela cuando no existe una
+ * decisión vigente en `localStorage` (`pc_consent`), de modo que quien ya
+ * decidió nunca ve un destello del banner. Sin JavaScript permanece oculto: en
+ * ese caso tampoco se ejecuta el rastreador, así que no hay cookies que
+ * autorizar.
+ *
+ * "Aceptar" y "Rechazar" comparten exactamente las mismas clases (igual
+ * prominencia). Al elegir, se guarda la decisión con vencimiento de 12 meses,
+ * se oculta el banner y se despacha `pc:consent` con `{ aceptado }`; el
+ * rastreador (`src/scripts/tracker.ts`) solo pasa al modo con cookies tras
+ * `aceptado: true`.
+ *
+ * Uso (tarea 8.10): incluir al final de `<body>`, después del Pie_Pagina, para
+ * que el orden de foco siga el orden visual (el banner está abajo) y el enlace
+ * "Saltar al contenido" siga siendo el primer elemento enfocable.
+ */
+import type { ConsentValue } from '../lib/consent';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+
+const politicaHref = '/legal/politica-de-datos';
+
+/** Mismo estilo para ambas opciones: ninguna se destaca sobre la otra. */
+const choiceClass =
+  'inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-primary bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover sm:flex-none';
+
+const opciones = [
+  { valor: 'rechazado', etiqueta: 'Rechazar' },
+  { valor: 'aceptado', etiqueta: 'Aceptar' },
+] as const satisfies readonly { valor: ConsentValue; etiqueta: string }[];
+---
+
+<section
+  class:list={['consent-banner fixed inset-x-0 bottom-0 p-2 sm:p-4', className]}
+  aria-label="Aviso de cookies"
+  data-consent-banner
+  hidden
+>
+  <div
+    class="mx-auto flex max-w-4xl flex-col gap-3 rounded-xl border border-border-strong bg-surface p-3 text-fg shadow-lg sm:flex-row sm:items-center sm:gap-6 sm:p-4"
+  >
+    <p class="text-sm text-fg">
+      ¿Aceptas cookies de analítica no esenciales? Si las rechazas, solo medimos visitas sin cookies.
+      <a href={politicaHref} class="font-medium text-primary underline">Política de tratamiento de datos</a>.
+    </p>
+    <div class="flex shrink-0 gap-3">
+      {
+        opciones.map((opcion) => (
+          <button type="button" class={choiceClass} data-consent-choice={opcion.valor}>
+            {opcion.etiqueta}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/consent-banner';
+</script>
+
+<style>
+  /*
+   * Por encima de los elementos flotantes (Boton_WhatsApp, encabezado fijo)
+   * para que ninguno cubra los botones del banner.
+   */
+  .consent-banner {
+    z-index: 100;
+  }
+
+  .consent-banner[hidden] {
+    display: none;
+  }
+</style>

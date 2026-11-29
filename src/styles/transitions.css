@@ -1,0 +1,94 @@
+/**
+ * Transicion_Pagina: View Transitions nativas de documento cruzado (Req. 20).
+ *
+ * Mejora progresiva: los navegadores sin soporte ignoran `@view-transition` y
+ * navegan de forma estandar (Req. 20.3). Solo aplica a navegaciones del mismo
+ * origen; los enlaces con solo hash no crean documento nuevo y no animan.
+ * Debe cargarse en TODAS las paginas (origen y destino) y desde el `<head>`
+ * para que sea bloqueante del renderizado.
+ */
+
+@view-transition {
+  navigation: auto;
+}
+
+/* El encabezado persiste: mismo nombre en origen y destino, sin animacion. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header),
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  mix-blend-mode: normal;
+}
+
+/* Movimiento permitido: fundido corto de la raiz (<= 400 ms, Req. 20.1). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 150ms ease-in both pt-fade-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 250ms ease-out both pt-fade-in;
+  }
+
+  /*
+   * Morph de imagen de producto (Req. 20.2): los grupos con nombre
+   * `product-*` y `combo-*` (tarjeta -> ficha) mueven y redimensionan la
+   * imagen en 350 ms. No se anima el encabezado (ver arriba).
+   */
+  ::view-transition-group(*) {
+    animation-duration: 350ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  ::view-transition-group(root),
+  ::view-transition-group(site-header) {
+    animation-duration: 0s;
+  }
+}
+
+/*
+ * Movimiento reducido (Req. 20.4): se mantiene la transicion pero solo como
+ * fundido de opacidad de 150 ms (<= 200 ms); los grupos nombrados no se
+ * desplazan ni escalan.
+ */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none;
+  }
+
+  ::view-transition-old(*) {
+    animation: 150ms linear both pt-fade-out;
+  }
+
+  ::view-transition-new(*) {
+    animation: 150ms linear both pt-fade-in;
+  }
+
+  ::view-transition-old(site-header),
+  ::view-transition-new(site-header) {
+    animation: none;
+  }
+}
+
+@keyframes pt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pt-fade-in {
+  from {
+    opacity: 0;
+  }
+}

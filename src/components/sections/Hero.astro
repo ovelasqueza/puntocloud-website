@@ -1,0 +1,181 @@
+---
+/**
+ * Hero — sección principal de una Página_Comercial (Req. 2.1).
+ *
+ * Contiene el único `<h1>` de la página (Req. 14.7), el subtítulo, los CTA (slot
+ * por defecto) y una ilustración opcional (slot `media`). El slot `eyebrow` es
+ * una etiqueta corta sobre el titular.
+ *
+ * `resaltado` pinta un fragmento del titular con el degradado de marca. El
+ * texto sigue siendo texto real (contraste ≥ 4,5:1 en ambos modos con los
+ * tokens `primary` y `accent`) y en colores forzados vuelve a `LinkText`.
+ *
+ * Imagen LCP: si el slot `media` contiene una imagen principal, use
+ * `<ResponsiveImage priority …>` (Req. 18.7). El Hero no la carga por sí mismo.
+ *
+ * Ganchos para el Motor_Animaciones (Req. 19.1): `data-animate="hero-eyebrow |
+ * hero-title | hero-subtitle | hero-actions | hero-media"`. La secuencia total
+ * debe durar ≤ 1,5 s. El contenido es visible por defecto: el CSS no oculta
+ * nada y el motor solo anima transform/opacity una vez cargado GSAP.
+ */
+export interface Props {
+  titulo: string;
+  /** Fragmento final del titular que se pinta con el degradado. */
+  resaltado?: string;
+  subtitulo: string;
+  class?: string;
+}
+
+const { titulo, resaltado, subtitulo, class: className } = Astro.props;
+const hasEyebrow = Astro.slots.has('eyebrow');
+const hasMedia = Astro.slots.has('media');
+---
+
+<section class:list={['hero', hasMedia && 'hero--media', className]} data-hero>
+  <div class="hero__glow" aria-hidden="true"></div>
+  <div class="hero__inner">
+    <div class="hero__copy">
+      {
+        hasEyebrow && (
+          <p class="hero__eyebrow" data-animate="hero-eyebrow">
+            <slot name="eyebrow" />
+          </p>
+        )
+      }
+      <h1 class="hero__title" data-animate="hero-title">
+        {titulo}
+        {resaltado && <>{' '}<span class="hero__highlight">{resaltado}</span></>}
+      </h1>
+      <p class="hero__subtitle" data-animate="hero-subtitle">{subtitulo}</p>
+      <div class="hero__actions" data-animate="hero-actions">
+        <slot />
+      </div>
+    </div>
+    {
+      hasMedia && (
+        <div class="hero__media" data-animate="hero-media">
+          <slot name="media" />
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding-block: clamp(3rem, 2rem + 6vw, 7rem);
+    padding-inline: clamp(1rem, 4vw, 2rem);
+  }
+
+  /*
+   * Resplandor decorativo azul/cian. Las intensidades son los tokens
+   * `--pc-glow-*` (máximo 18 %); el texto del hero se verifica contra el peor
+   * caso (`hero` en palette.ts). Un velo inferior hacia el lienzo evita que el
+   * resplandor corte la transición con la sección siguiente.
+   */
+  .hero__glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(45rem 28rem at 12% -10%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 70%),
+      radial-gradient(38rem 26rem at 95% 10%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 70%),
+      radial-gradient(34rem 22rem at 60% 110%, color-mix(in srgb, var(--pc-secondary) var(--pc-glow-mid), transparent), transparent 70%);
+  }
+  .hero__inner {
+    display: grid;
+    gap: 2.5rem;
+    align-items: center;
+    max-inline-size: 80rem;
+    margin-inline: auto;
+  }
+
+  .hero__copy {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+    max-inline-size: 46rem;
+  }
+
+  /* Etiqueta: fondo casi opaco y borde degradado para que no se pierda sobre el resplandor. */
+  .hero__eyebrow {
+    margin: 0;
+    padding: 0.4rem 0.9rem;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    background:
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-border) border-box;
+    color: var(--pc-fg);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .hero__title {
+    margin: 0;
+    font-size: clamp(2.25rem, 1.4rem + 4.2vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    color: var(--pc-fg);
+  }
+
+  /*
+   * Palabra clave del titular: degradado de marca como relleno del texto
+   * (`primary` → `accent` cumplen ≥ 4,5:1 sobre el peor caso del hero) y un
+   * grosor extra para que no se diluya en el resplandor.
+   */
+  .hero__highlight {
+    color: var(--pc-primary);
+    background-image: var(--pc-grad-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 900;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .hero__subtitle {
+    margin: 0;
+    max-inline-size: 38rem;
+    color: var(--pc-fg-muted);
+    font-size: clamp(1.0625rem, 1rem + 0.5vw, 1.375rem);
+    font-weight: 500;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .hero__media {
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .hero--media .hero__inner {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 3rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .hero__eyebrow {
+      border-color: CanvasText;
+    }
+
+    .hero__highlight {
+      color: LinkText;
+      background-image: none;
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+</style>

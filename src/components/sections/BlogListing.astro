@@ -1,0 +1,164 @@
+---
+/**
+ * BlogListing: listado paginado de Articulos con navegación por categoría y
+ * paginación (Req. 17.1, 17.2, 17.5). Compartido por `/blog` y las páginas de
+ * categoría.
+ *
+ * - El orden lo define quien llama (los Articulos ya vienen de `sortArticles`).
+ * - Paginación con `<nav aria-label>` y `aria-current="page"`; los enlaces
+ *   anterior/siguiente de `<head>` los emite la página.
+ */
+import type { CollectionEntry } from 'astro:content';
+import ArticleCard from './ArticleCard.astro';
+import { readingTime } from '../../lib/blog';
+
+export interface CategoryLink {
+  id: string;
+  nombre: string;
+  href: string;
+}
+
+export interface Props {
+  articulos: CollectionEntry<'blog'>[];
+  /** Mapa categoría → nombre visible. */
+  etiquetas: Record<string, string>;
+  categorias: CategoryLink[];
+  /** Categoría activa; `undefined` en el listado general. */
+  categoriaActiva?: string;
+  paginaActual: number;
+  ultimaPagina: number;
+  /** URL de la página anterior/siguiente, si existen. */
+  prevUrl?: string;
+  nextUrl?: string;
+  /** Genera la URL de la página N (1 = primera página). */
+  urlPagina: (n: number) => string;
+}
+
+const { articulos, etiquetas, categorias, categoriaActiva, paginaActual, ultimaPagina, prevUrl, nextUrl, urlPagina } =
+  Astro.props;
+
+const numeros = Array.from({ length: ultimaPagina }, (_, i) => i + 1);
+---
+
+<nav aria-label="Categorías del blog" class="mb-8">
+  <ul class="flex list-none flex-wrap gap-2 p-0">
+    <li>
+      <a
+        href="/blog"
+        aria-current={categoriaActiva === undefined ? 'page' : undefined}
+        class="blog-chip"
+        data-active={categoriaActiva === undefined ? '' : undefined}>Todos</a
+      >
+    </li>
+    {
+      categorias.map((c) => (
+        <li>
+          <a
+            href={c.href}
+            aria-current={categoriaActiva === c.id ? 'page' : undefined}
+            class="blog-chip"
+            data-active={categoriaActiva === c.id ? '' : undefined}>{c.nombre}</a
+          >
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+{
+  articulos.length === 0 ? (
+    <p class="rounded-2xl border border-border bg-surface p-8 text-center text-fg-muted">
+      Aún no hay artículos publicados en esta sección. Vuelve pronto o <a class="font-semibold text-primary underline" href="/blog">revisa todos los artículos</a>.
+    </p>
+  ) : (
+    <ul class="grid list-none gap-6 p-0 md:grid-cols-2">
+      {articulos.map((entry, i) => (
+        <li>
+          <ArticleCard
+            titulo={entry.data.titulo}
+            extracto={entry.data.extracto}
+            categoria={etiquetas[entry.data.categoria] ?? entry.data.categoria}
+            fecha={entry.data.fechaPublicacion}
+            href={`/blog/${entry.id}`}
+            imagen={entry.data.imagen}
+            minutosLectura={readingTime(entry.body ?? '')}
+            prioridad={paginaActual === 1 && i === 0}
+            nivel={2}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  ultimaPagina > 1 && (
+    <nav aria-label="Paginación del blog" class="mt-10">
+      <ul class="flex list-none flex-wrap items-center justify-center gap-2 p-0">
+        <li>
+          {prevUrl ? (
+            <a class="blog-page" href={prevUrl} rel="prev">
+              ← Anterior
+            </a>
+          ) : null}
+        </li>
+        {numeros.map((n) => (
+          <li>
+            <a
+              class="blog-page"
+              href={urlPagina(n)}
+              aria-current={n === paginaActual ? 'page' : undefined}
+              aria-label={`Página ${n}`}
+              data-active={n === paginaActual ? '' : undefined}
+            >
+              {n}
+            </a>
+          </li>
+        ))}
+        <li>
+          {nextUrl ? (
+            <a class="blog-page" href={nextUrl} rel="next">
+              Siguiente →
+            </a>
+          ) : null}
+        </li>
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .blog-chip,
+  .blog-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 1rem;
+    border: 2px solid var(--pc-border);
+    border-radius: 999px;
+    color: var(--pc-fg);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .blog-chip:hover,
+  .blog-page:hover {
+    border-color: var(--pc-primary);
+  }
+  .blog-chip[data-active],
+  .blog-page[data-active] {
+    border-color: var(--pc-primary);
+    background-color: var(--pc-primary);
+    color: var(--color-on-primary, #fff);
+  }
+  @media (forced-colors: active) {
+    .blog-chip[data-active],
+    .blog-page[data-active] {
+      border-color: Highlight;
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+</style>

@@ -1,0 +1,1001 @@
+---
+/**
+ * HeroEcosystem — composición animada del ecosistema PuntoCloud para el slot
+ * `media` del Hero de la página de inicio.
+ *
+ * Un concentrador central (el logotipo real de PuntoCloud, nube neón, sobre un
+ * mosaico azul marino con anillos giratorios) unido
+ * con conectores animados a cuatro nodos de cristal: Software POS, Desarrollo
+ * web, IA y automatización, y Equipos POS (monitor táctil, impresora de
+ * recibos, lector de código de barras y cajón monedero).
+ *
+ * - Decorativo: `aria-hidden`, sin elementos enfocables ni cifras ni precios.
+ * - Solo SVG y CSS en línea, más una única imagen: el glifo del logotipo
+ *   (`/logo-glyph.webp`, ≈ 21 KB, con dimensiones explícitas dentro del SVG).
+ *   Colores: tokens `--pc-*` (azul,
+ *   blanco y cian), por lo que funciona en modo claro y oscuro.
+ * - Animación solo con transform/rotate/opacity (y stroke-dashoffset en 8 trazos).
+ *   Con `prefers-reduced-motion: reduce` la composición queda estática.
+ * - Órbita: las cuatro tarjetas giran alrededor del orbe (60 s por vuelta, mismo
+ *   sentido y separadas 90°) con `rotate` animado en un pivote en el centro del
+ *   concentrador y la contra-rotación en el brazo, así las tarjetas siguen rectas.
+ *   Cada conector es una línea radial dentro de un pivote gemelo (mismo ángulo),
+ *   por lo que siempre une el centro del concentrador con el centro de la tarjeta.
+ *   Caja de 600 × 552 unidades (relación 1 / 0,92 con `aspect-ratio`: sin CLS);
+ *   el tamaño y los radios usan `cqi`, así escala con el contenedor.
+ * - La entrada (fundido + escala) la hace el Motor_Animaciones sobre el
+ *   contenedor `data-animate="hero-media"` del Hero; este componente no la repite.
+ * - El script (<1 KB) solo pausa las animaciones fuera de pantalla o con la
+ *   pestaña oculta y mueve un parallax con puntero fino (variables --px/--py).
+ */
+---
+
+<div class="eco" aria-hidden="true" data-eco>
+  <div class="eco__grid"></div>
+  <div class="eco__glow"></div>
+  <i class="eco__bokeh eco__bokeh--a"></i>
+  <i class="eco__bokeh eco__bokeh--b"></i>
+  <i class="eco__bokeh eco__bokeh--c"></i>
+
+  <svg class="eco__lines" width="0" height="0" focusable="false">
+    <defs>
+      <linearGradient id="eco-g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" style="stop-color: var(--pc-primary)"></stop>
+        <stop offset="1" style="stop-color: var(--pc-accent)"></stop>
+      </linearGradient>
+      <radialGradient id="eco-navy" cx="0.5" cy="0.4" r="0.7">
+        <stop offset="0" stop-color="#0b2a6b"></stop>
+        <stop offset="1" stop-color="#040c26"></stop>
+      </radialGradient>
+      <radialGradient id="eco-halo">
+        <stop offset="0" style="stop-color: var(--pc-accent); stop-opacity: 0.55"></stop>
+        <stop offset="0.55" style="stop-color: var(--pc-primary); stop-opacity: 0.2"></stop>
+        <stop offset="1" style="stop-color: var(--pc-primary); stop-opacity: 0"></stop>
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <div class="eco__stage">
+    <div class="eco__spoke" style="--r: 190; --a0: 225deg">
+      <svg viewBox="0 0 190 12" focusable="false">
+        <g class="eco__link" data-n="pos">
+          <path class="eco__flow" d="M0 6H190"></path>
+          <path class="eco__packet" style="--t: 4.2s; --w: -0.4s" d="M0 6H190"></path>
+        </g>
+      </svg>
+    </div>
+    <div class="eco__spoke" style="--r: 182; --a0: 315deg">
+      <svg viewBox="0 0 182 12" focusable="false">
+        <g class="eco__link" data-n="web">
+          <path class="eco__flow" d="M0 6H182"></path>
+          <path class="eco__packet eco__packet--rev" style="--t: 5s; --w: -1.7s" d="M0 6H182"></path>
+        </g>
+      </svg>
+    </div>
+    <div class="eco__spoke" style="--r: 188; --a0: 135deg">
+      <svg viewBox="0 0 188 12" focusable="false">
+        <g class="eco__link" data-n="ia">
+          <path class="eco__flow" d="M0 6H188"></path>
+          <path class="eco__packet eco__packet--rev" style="--t: 4.6s; --w: -2.6s" d="M0 6H188"></path>
+        </g>
+      </svg>
+    </div>
+    <div class="eco__spoke" style="--r: 186; --a0: 45deg">
+      <svg viewBox="0 0 186 12" focusable="false">
+        <g class="eco__link" data-n="hw">
+          <path class="eco__flow" d="M0 6H186"></path>
+          <path class="eco__packet" style="--t: 5.4s; --w: -3.4s" d="M0 6H186"></path>
+        </g>
+      </svg>
+    </div>
+
+  <!-- Concentrador -->
+  <div class="eco__hub">
+    <svg viewBox="0 0 240 240" focusable="false">
+      <circle class="eco__halo" cx="120" cy="120" r="120" fill="url(#eco-halo)"></circle>
+      <circle class="eco__ripple" cx="120" cy="120" r="58"></circle>
+      <g class="eco__ring eco__ring--a">
+        <circle cx="120" cy="120" r="92" fill="none"></circle>
+        <circle class="eco__dot" cx="212" cy="120" r="4"></circle>
+      </g>
+      <g class="eco__ring eco__ring--b">
+        <circle cx="120" cy="120" r="111" fill="none"></circle>
+        <circle class="eco__dot" cx="9" cy="120" r="3.5"></circle>
+      </g>
+      <g class="eco__orb">
+        <circle class="eco__orb-fill" cx="120" cy="120" r="56"></circle>
+        <ellipse class="eco__orb-shine" cx="104" cy="92" rx="34" ry="18"></ellipse>
+        <g class="eco__logo">
+          <image href="/logo-glyph.webp" x="72" y="90" width="96" height="61.44" preserveAspectRatio="xMidYMid meet"></image>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Software POS -->
+    <div class="eco__orbit" style="--r: 190; --a0: 225deg; --z: 3"><div class="eco__arm">
+    <div class="eco__node" data-n="pos" style="--w: 31.667; --ar: 190 / 140; --s: 0.92; --o: 1; --sh: 1; --dur: 8s; --delay: -1s; --dy: -1.7cqi; --dx: 0.5cqi">
+    <div class="eco__card">
+      <span class="eco__tag">Software POS</span>
+      <svg viewBox="0 0 190 140" focusable="false">
+        <rect class="k-bar2" width="190" height="22"></rect>
+        <circle class="k-dot" cx="12" cy="11" r="3"></circle>
+        <circle class="k-dot" cx="22" cy="11" r="3"></circle>
+        <circle class="k-dot" cx="32" cy="11" r="3"></circle>
+        <g class="k-tile">
+          <rect x="10" y="32" width="45" height="34" rx="6"></rect>
+          <rect x="59" y="32" width="45" height="34" rx="6"></rect>
+          <rect x="10" y="70" width="45" height="34" rx="6"></rect>
+          <rect x="59" y="70" width="45" height="34" rx="6"></rect>
+        </g>
+        <circle class="k-grad" cx="22" cy="44" r="6"></circle>
+        <circle class="k-acc" cx="71" cy="44" r="6"></circle>
+        <circle class="k-acc" cx="22" cy="82" r="6"></circle>
+        <circle class="k-grad" cx="71" cy="82" r="6"></circle>
+        <g class="k-bar">
+          <rect x="16" y="55" width="30" height="3.5" rx="1.75"></rect>
+          <rect x="65" y="55" width="30" height="3.5" rx="1.75"></rect>
+          <rect x="16" y="93" width="30" height="3.5" rx="1.75"></rect>
+          <rect x="65" y="93" width="30" height="3.5" rx="1.75"></rect>
+          <rect x="10" y="114" width="28" height="10" rx="5"></rect>
+          <rect x="42" y="114" width="28" height="10" rx="5"></rect>
+          <rect x="74" y="114" width="28" height="10" rx="5"></rect>
+        </g>
+        <rect class="k-panel" x="112" y="30" width="68" height="100" rx="8"></rect>
+        <g class="k-bar">
+          <rect x="120" y="42" width="38" height="4" rx="2"></rect>
+          <rect x="164" y="42" width="8" height="4" rx="2"></rect>
+          <rect x="120" y="54" width="30" height="4" rx="2"></rect>
+          <rect x="164" y="54" width="8" height="4" rx="2"></rect>
+          <rect x="120" y="66" width="34" height="4" rx="2"></rect>
+          <rect x="164" y="66" width="8" height="4" rx="2"></rect>
+        </g>
+        <path class="k-sep" d="M120 82H172"></path>
+        <rect class="k-acc" x="120" y="89" width="34" height="6" rx="3"></rect>
+        <rect class="k-grad" x="120" y="104" width="52" height="18" rx="9"></rect>
+        <path class="k-check" d="M139 113l4 4 8-8"></path>
+      </svg>
+    </div>
+    </div></div></div>
+
+  <!-- Desarrollo web -->
+    <div class="eco__orbit" style="--r: 182; --a0: 315deg; --z: 1"><div class="eco__arm">
+    <div class="eco__node" data-n="web" style="--w: 31.667; --ar: 190 / 135; --s: 0.78; --o: 0.93; --sh: 0.55; --dur: 6s; --delay: -3.4s; --dy: -1.3cqi; --dx: -0.6cqi">
+    <div class="eco__card">
+      <span class="eco__tag">Desarrollo web</span>
+      <svg viewBox="0 0 190 135" focusable="false">
+        <rect class="k-bar2" width="190" height="24"></rect>
+        <circle class="k-dot" cx="12" cy="12" r="3"></circle>
+        <circle class="k-dot" cx="22" cy="12" r="3"></circle>
+        <circle class="k-dot" cx="32" cy="12" r="3"></circle>
+        <rect class="k-url" x="46" y="6" width="100" height="12" rx="6"></rect>
+        <circle class="k-acc" cx="55" cy="12" r="2.5"></circle>
+        <rect class="k-grad" x="10" y="32" width="100" height="50" rx="6"></rect>
+        <g class="k-onp">
+          <rect x="18" y="42" width="52" height="6" rx="3"></rect>
+          <rect class="k-soft" x="18" y="54" width="36" height="4" rx="2"></rect>
+          <rect x="18" y="66" width="28" height="9" rx="4.5"></rect>
+        </g>
+        <rect class="k-panel" x="118" y="32" width="62" height="50" rx="6"></rect>
+        <path class="k-code" d="M142 47l-8 10 8 10M162 47l8 10-8 10"></path>
+        <path class="k-code k-code--pri" d="M152 69l6-24"></path>
+        <g class="k-tile">
+          <rect x="10" y="90" width="52" height="34" rx="6"></rect>
+          <rect x="69" y="90" width="52" height="34" rx="6"></rect>
+          <rect x="128" y="90" width="52" height="34" rx="6"></rect>
+        </g>
+        <circle class="k-grad" cx="22" cy="102" r="5"></circle>
+        <circle class="k-acc" cx="81" cy="102" r="5"></circle>
+        <circle class="k-grad" cx="140" cy="102" r="5"></circle>
+        <g class="k-bar">
+          <rect x="16" y="112" width="34" height="3.5" rx="1.75"></rect>
+          <rect x="75" y="112" width="34" height="3.5" rx="1.75"></rect>
+          <rect x="134" y="112" width="34" height="3.5" rx="1.75"></rect>
+        </g>
+      </svg>
+    </div>
+    </div></div></div>
+
+  <!-- Inteligencia artificial y automatización -->
+    <div class="eco__orbit" style="--r: 188; --a0: 135deg; --z: 2"><div class="eco__arm">
+    <div class="eco__node" data-n="ia" style="--w: 30; --ar: 180 / 140; --s: 0.86; --o: 0.97; --sh: 0.8; --dur: 11s; --delay: -6s; --dy: -1.5cqi; --dx: 0.7cqi">
+    <div class="eco__card">
+      <span class="eco__tag">IA y automatización</span>
+      <svg viewBox="0 0 180 140" focusable="false">
+        <path class="k-net" d="M125 28L140 50M155 24L140 50M140 50L120 68M125 28L120 68"></path>
+        <circle class="k-acc k-node" cx="125" cy="28" r="4" style="--n: 0s"></circle>
+        <circle class="k-acc k-node" cx="155" cy="24" r="4" style="--n: -1s"></circle>
+        <circle class="k-acc k-node" cx="120" cy="68" r="4" style="--n: -2s"></circle>
+        <circle class="k-grad" cx="140" cy="50" r="7"></circle>
+        <rect class="k-panel" x="14" y="18" width="72" height="20" rx="10"></rect>
+        <g class="k-bar">
+          <rect x="24" y="25" width="40" height="3.5" rx="1.75"></rect>
+          <rect x="24" y="31" width="24" height="3.5" rx="1.75"></rect>
+        </g>
+        <rect class="k-grad" x="14" y="46" width="96" height="30" rx="10"></rect>
+        <path class="k-spark" d="M32 54l2.4 6.2 6.2 2.4-6.2 2.4L32 71l-2.4-6-6.2-2.4 6.2-2.4z"></path>
+        <g class="k-onp">
+          <rect x="48" y="55" width="52" height="4" rx="2"></rect>
+          <rect class="k-soft" x="48" y="64" width="34" height="4" rx="2"></rect>
+        </g>
+        <rect class="k-panel" x="14" y="84" width="46" height="18" rx="9"></rect>
+        <g class="k-typing">
+          <circle cx="29" cy="93" r="2.6" style="--n: 0s"></circle>
+          <circle cx="37" cy="93" r="2.6" style="--n: 0.2s"></circle>
+          <circle cx="45" cy="93" r="2.6" style="--n: 0.4s"></circle>
+        </g>
+        <rect class="k-panel" x="14" y="110" width="152" height="22" rx="11"></rect>
+        <path class="k-flow" d="M34 121H66M92 121H120"></path>
+        <circle class="k-grad" cx="28" cy="121" r="6"></circle>
+        <circle class="k-acc" cx="79" cy="121" r="6"></circle>
+        <circle class="k-grad" cx="132" cy="121" r="6"></circle>
+        <path class="k-bolt" d="M80 117l-3 5h4l-2 5 6-7h-4l2-3z"></path>
+        <path class="k-check" d="M129 121l2.4 2.4 4.2-4.8"></path>
+      </svg>
+    </div>
+    </div></div></div>
+
+  <!-- Equipos POS -->
+    <div class="eco__orbit" style="--r: 186; --a0: 45deg; --z: 4"><div class="eco__arm">
+    <div class="eco__node" data-n="hw" style="--w: 37.5; --ar: 225 / 150; --s: 0.8; --o: 1; --sh: 1.1; --dur: 9s; --delay: -4.6s; --dy: -1.8cqi; --dx: -0.5cqi">
+    <div class="eco__card">
+      <span class="eco__tag">Equipos POS</span>
+      <svg viewBox="0 0 225 150" focusable="false">
+        <!-- Monitor táctil -->
+        <rect class="k-dev" x="12" y="14" width="96" height="56" rx="6"></rect>
+        <rect class="k-screen" x="18" y="20" width="84" height="40" rx="3"></rect>
+        <rect class="k-grad" x="28" y="44" width="8" height="10" rx="1.5"></rect>
+        <rect class="k-grad" x="40" y="38" width="8" height="16" rx="1.5"></rect>
+        <rect class="k-grad" x="52" y="32" width="8" height="22" rx="1.5"></rect>
+        <rect class="k-grad" x="64" y="26" width="8" height="28" rx="1.5"></rect>
+        <rect class="k-acc" x="78" y="26" width="18" height="12" rx="2" opacity=".8"></rect>
+        <rect class="k-acc" x="78" y="42" width="18" height="12" rx="2" opacity=".45"></rect>
+        <rect class="k-stand" x="54" y="70" width="12" height="7"></rect>
+        <rect class="k-stand" x="40" y="77" width="40" height="4" rx="2"></rect>
+        <!-- Impresora de recibos -->
+        <rect class="k-paper" x="146" y="10" width="44" height="32" rx="2"></rect>
+        <g class="k-bar">
+          <rect x="152" y="17" width="32" height="3" rx="1.5"></rect>
+          <rect x="152" y="24" width="22" height="3" rx="1.5"></rect>
+          <rect x="152" y="31" width="28" height="3" rx="1.5"></rect>
+        </g>
+        <rect class="k-dev" x="128" y="38" width="84" height="32" rx="8"></rect>
+        <rect class="k-stand" x="140" y="47" width="60" height="3.5" rx="1.75"></rect>
+        <circle class="k-acc" cx="200" cy="60" r="3"></circle>
+        <rect class="k-bar" x="138" y="59" width="26" height="3" rx="1.5"></rect>
+        <!-- Lector de código de barras -->
+        <path class="k-cone" d="M52 110L82 98V132z"></path>
+        <rect class="k-pri" x="16" y="100" width="38" height="16" rx="6"></rect>
+        <path class="k-pri" d="M24 114h16l-3 24a4 4 0 0 1-4 3.5h-2a4 4 0 0 1-4-3.5z"></path>
+        <rect class="k-acc" x="50" y="105" width="5" height="6" rx="1.5"></rect>
+        <path class="k-barcode" d="M84 100v32M88 100v32M92 100v32M97 100v32M100 100v32M105 100v32"></path>
+        <path class="k-beam" d="M80 0H110"></path>
+        <!-- Cajón monedero -->
+        <rect class="k-dev" x="126" y="116" width="84" height="26" rx="5"></rect>
+        <rect class="k-paper" x="132" y="121" width="72" height="16" rx="3"></rect>
+        <rect class="k-stand" x="156" y="127" width="24" height="4" rx="2"></rect>
+        <rect class="k-acc" x="134" y="103" width="32" height="13" rx="2" opacity=".75"></rect>
+        <circle class="k-pri" cx="178" cy="110" r="4.5" opacity=".75"></circle>
+        <circle class="k-pri" cx="191" cy="110" r="4.5" opacity=".5"></circle>
+      </svg>
+    </div>
+    </div></div></div>
+  </div>
+</div>
+
+<script>
+  // Pausa las animaciones fuera de pantalla o con la pestaña oculta y, con
+  // puntero fino, calcula el parallax (--px/--py en [-1, 1]) con lerp en rAF.
+  const root = document.querySelector<HTMLElement>('[data-eco]');
+  if (root) {
+    let visible = true;
+    const sync = () => root.toggleAttribute('data-paused', !visible || document.hidden);
+    new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting;
+      sync();
+    }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+
+    if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+      const host = root.closest('section') ?? document.body;
+      let tx = 0,
+        ty = 0,
+        x = 0,
+        y = 0,
+        raf = 0;
+      const tick = () => {
+        x += (tx - x) * 0.08;
+        y += (ty - y) * 0.08;
+        root.style.setProperty('--px', x.toFixed(3));
+        root.style.setProperty('--py', y.toFixed(3));
+        raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.003 && !root.hasAttribute('data-paused') ? requestAnimationFrame(tick) : 0;
+      };
+      const aim = (a: number, b: number) => {
+        tx = a;
+        ty = b;
+        raf ||= requestAnimationFrame(tick);
+      };
+      host.addEventListener('pointermove', (e) => {
+        const r = root.getBoundingClientRect();
+        const c = (v: number) => Math.max(-1, Math.min(1, v));
+        aim(c((e.clientX - r.left - r.width / 2) / r.width), c((e.clientY - r.top - r.height / 2) / r.height));
+      });
+      host.addEventListener('pointerleave', () => aim(0, 0));
+    }
+  }
+</script>
+
+<style>
+  .eco {
+    position: relative;
+    isolation: isolate;
+    inline-size: 100%;
+    max-inline-size: 34rem;
+    aspect-ratio: 600 / 552;
+    margin-inline: auto;
+    container-type: inline-size;
+    --px: 0;
+    --py: 0;
+  }
+
+  /* ---------- Fondo: malla de puntos, resplandor y bokeh ---------- */
+  .eco__grid {
+    position: absolute;
+    inset: 2%;
+    z-index: -3;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--pc-border-strong) 38%, transparent) 1px, transparent 1.6px);
+    background-size: 5cqi 5cqi;
+    mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+  }
+  .eco__glow {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+    background:
+      radial-gradient(46% 46% at 50% 50%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 75%),
+      radial-gradient(40% 40% at 80% 12%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 75%),
+      radial-gradient(40% 40% at 14% 90%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 75%);
+  }
+  .eco__bokeh {
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--pc-accent), transparent 70%);
+    pointer-events: none;
+  }
+  .eco__bokeh--a {
+    inset-block-start: 40%;
+    inset-inline-start: 4%;
+    inline-size: 9%;
+    aspect-ratio: 1;
+    opacity: 0.4;
+  }
+  .eco__bokeh--b {
+    inset-block-start: 44%;
+    inset-inline-start: 86%;
+    inline-size: 6%;
+    aspect-ratio: 1;
+    opacity: 0.35;
+  }
+  .eco__bokeh--c {
+    inset-block-start: 1%;
+    inset-inline-start: 44%;
+    inline-size: 5%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle, var(--pc-primary), transparent 70%);
+    opacity: 0.4;
+  }
+
+  /* ---------- Órbita ----------
+     Todo el sistema (radios, hub, tarjetas) vive en .eco__stage, que recibe el parallax.
+     Cada tarjeta tiene un par de capas con el MISMO ángulo animado:
+       .eco__spoke  (bajo el hub): gira el conector radial, de longitud --r, desde el centro.
+       .eco__orbit  (sobre el hub): gira el pivote; .eco__arm lo desplaza --r y contra-gira.
+     Unidades: 600 = 100cqi, así que 1 unidad = 100cqi / 600. */
+  .eco__lines {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+  }
+  .eco__stage {
+    position: absolute;
+    inset: 0;
+    transform: translate3d(calc(var(--px) * 0.6 * 1.4cqi), calc(var(--py) * 0.6 * 1.4cqi), 0);
+  }
+  .eco__spoke,
+  .eco__orbit {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    inline-size: 0;
+    block-size: 0;
+    rotate: var(--a0);
+  }
+  .eco__orbit {
+    z-index: var(--z);
+  }
+  .eco__spoke {
+    pointer-events: none;
+  }
+  .eco__spoke svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    inline-size: calc(var(--r) * 100cqi / 600);
+    translate: 0 -50%;
+    overflow: visible;
+    fill: none;
+  }
+  .eco__arm {
+    position: absolute;
+    left: 0;
+    top: 0;
+    inline-size: 0;
+    block-size: 0;
+    translate: calc(var(--r) * 100cqi / 600) 0;
+    rotate: calc(var(--a0) * -1);
+  }
+
+  /* ---------- Conectores ---------- */
+  .eco__flow,
+  .eco__packet {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .eco__flow {
+    stroke: var(--pc-primary);
+    stroke-width: 2;
+    stroke-dasharray: 4 7;
+    opacity: 0.5;
+    transition:
+      opacity 0.25s,
+      stroke-width 0.25s;
+  }
+  .eco__packet {
+    stroke: var(--pc-accent);
+    stroke-width: 3.5;
+    stroke-dasharray: 30 600;
+    stroke-dashoffset: -190; /* reposo: fuera del trazo */
+  }
+  .eco__link {
+    transition: opacity 0.25s;
+  }
+  .eco:has(.eco__node:hover) .eco__link {
+    opacity: 0.75;
+  }
+  .eco:has(.eco__node[data-n='pos']:hover) .eco__link[data-n='pos'],
+  .eco:has(.eco__node[data-n='web']:hover) .eco__link[data-n='web'],
+  .eco:has(.eco__node[data-n='ia']:hover) .eco__link[data-n='ia'],
+  .eco:has(.eco__node[data-n='hw']:hover) .eco__link[data-n='hw'] {
+    opacity: 1;
+  }
+  .eco:has(.eco__node[data-n='pos']:hover) .eco__link[data-n='pos'] .eco__flow,
+  .eco:has(.eco__node[data-n='web']:hover) .eco__link[data-n='web'] .eco__flow,
+  .eco:has(.eco__node[data-n='ia']:hover) .eco__link[data-n='ia'] .eco__flow,
+  .eco:has(.eco__node[data-n='hw']:hover) .eco__link[data-n='hw'] .eco__flow {
+    opacity: 1;
+    stroke: var(--pc-accent);
+    stroke-width: 3;
+  }
+
+  /* ---------- Concentrador ---------- */
+  .eco__hub {
+    position: absolute;
+    inset-inline-start: 30%;
+    inset-block-start: 28.26%;
+    inline-size: 40%;
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+  .eco__hub svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .eco__hub :is(.eco__halo, .eco__ripple, .eco__ring, .eco__orb) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .eco__ripple {
+    fill: none;
+    stroke: var(--pc-accent);
+    stroke-width: 1.5;
+    opacity: 0;
+  }
+  .eco__ring circle:first-child {
+    stroke-width: 1.2;
+  }
+  .eco__ring--a circle:first-child {
+    stroke: var(--pc-primary);
+    stroke-dasharray: 2 7;
+    opacity: 0.7;
+  }
+  .eco__ring--b circle:first-child {
+    stroke: var(--pc-accent);
+    stroke-dasharray: 70 28 16 28;
+    opacity: 0.6;
+  }
+  .eco__dot {
+    fill: var(--pc-accent);
+  }
+  .eco__orb-fill {
+    /* Mosaico azul marino del logotipo real: el neón del activo brilla sobre él en ambos temas. */
+    fill: url(#eco-navy);
+    stroke: var(--pc-accent);
+    stroke-width: 1.5;
+    stroke-opacity: 0.7;
+  }
+  .eco__orb-shine {
+    fill: #fff;
+    opacity: 0.1;
+  }
+  .eco__logo {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .eco__logo image {
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--pc-accent) 70%, transparent));
+  }
+
+  /* ---------- Nodos ---------- */
+  .eco__node {
+    position: absolute;
+    left: 0;
+    top: 0;
+    inline-size: calc(var(--w) * 1cqi);
+    aspect-ratio: var(--ar);
+    translate: -50% -50%; /* centra la tarjeta en el extremo del brazo */
+    scale: var(--s); /* profundidad: lejos = más pequeña */
+    opacity: var(--o);
+  }
+  .eco__card {
+    position: relative;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 1px solid transparent;
+    border-radius: 3.4cqi;
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--pc-primary) 7%, var(--pc-surface)), var(--pc-surface) 65%) padding-box,
+      var(--pc-grad-edge) border-box;
+    box-shadow:
+      0 calc(3cqi * var(--sh)) calc(6cqi * var(--sh)) -3cqi color-mix(in srgb, var(--pc-primary) 45%, transparent),
+      0 calc(0.6cqi * var(--sh)) 1.4cqi -0.6cqi color-mix(in srgb, var(--pc-fg) 18%, transparent);
+  }
+  /* Resplandor de hover: solo opacidad. */
+  .eco__card::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 1px var(--pc-accent),
+      0 0 4cqi color-mix(in srgb, var(--pc-accent) 55%, transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+  .eco__node:hover .eco__card::after {
+    opacity: 1;
+  }
+  .eco__card > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  .eco__tag {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 5%;
+    z-index: 1;
+    translate: 0 -55%;
+    padding: 0.2em 0.7em;
+    border: 1px solid var(--pc-border);
+    border-radius: 999px;
+    background-color: var(--pc-surface);
+    color: var(--pc-fg);
+    font-size: clamp(0.6875rem, 2.3cqi, 0.8125rem);
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    box-shadow: 0 0.8cqi 1.6cqi -0.8cqi color-mix(in srgb, var(--pc-primary) 50%, transparent);
+    transition:
+      translate 0.25s,
+      opacity 0.25s;
+  }
+  .eco__node:hover .eco__tag {
+    translate: 0 -75%;
+    border-color: var(--pc-accent);
+  }
+
+  /* ---------- Trazos del SVG de las tarjetas ---------- */
+  .k-bar2 {
+    fill: var(--pc-surface-alt);
+  }
+  .k-dot {
+    fill: var(--pc-border-strong);
+    opacity: 0.5;
+  }
+  .k-tile rect,
+  .k-panel,
+  .k-url {
+    fill: var(--pc-surface-alt);
+    stroke: var(--pc-border);
+    stroke-width: 1;
+  }
+  .k-url {
+    fill: var(--pc-surface);
+  }
+  .k-bar rect,
+  rect.k-bar {
+    fill: var(--pc-border-strong);
+    opacity: 0.4;
+  }
+  .k-grad {
+    fill: url(#eco-g);
+  }
+  .k-acc {
+    fill: var(--pc-accent);
+  }
+  .k-pri {
+    fill: var(--pc-primary);
+  }
+  .k-onp rect {
+    fill: var(--pc-on-primary);
+  }
+  .k-onp .k-soft {
+    opacity: 0.6;
+  }
+  .k-sep {
+    fill: none;
+    stroke: var(--pc-border-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    opacity: 0.6;
+  }
+  .k-check,
+  .k-code,
+  .k-flow,
+  .k-net {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .k-check {
+    stroke: var(--pc-on-primary);
+    stroke-width: 2.4;
+  }
+  .k-code {
+    stroke: var(--pc-primary);
+    stroke-width: 3;
+  }
+  .k-code--pri {
+    stroke: var(--pc-accent);
+  }
+  .k-net {
+    stroke: var(--pc-accent);
+    stroke-width: 1.4;
+    opacity: 0.7;
+  }
+  .k-flow {
+    stroke: var(--pc-border-strong);
+    stroke-width: 1.6;
+    stroke-dasharray: 3 4;
+    opacity: 0.7;
+  }
+  .k-spark {
+    fill: var(--pc-on-primary);
+  }
+  .k-bolt {
+    fill: var(--pc-on-accent);
+  }
+  .k-typing circle {
+    fill: var(--pc-primary);
+    opacity: 0.8;
+  }
+  .k-dev {
+    fill: var(--pc-surface-alt);
+    stroke: var(--pc-border-strong);
+    stroke-width: 1.4;
+  }
+  .k-screen {
+    fill: var(--pc-surface);
+    stroke: var(--pc-border);
+  }
+  .k-stand {
+    fill: var(--pc-border-strong);
+    opacity: 0.55;
+  }
+  .k-paper {
+    fill: var(--pc-surface);
+    stroke: var(--pc-border-strong);
+    stroke-width: 1.2;
+  }
+  .k-cone {
+    fill: var(--pc-accent);
+    opacity: 0.18;
+  }
+  .k-barcode {
+    fill: none;
+    stroke: var(--pc-fg);
+    stroke-width: 2;
+    opacity: 0.75;
+  }
+  .k-beam {
+    fill: none;
+    stroke: var(--pc-accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    transform: translateY(100px);
+  }
+
+  /* ---------- Animación (solo sin preferencia de movimiento reducido) ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .eco__spoke,
+    .eco__orbit,
+    .eco__arm {
+      will-change: rotate;
+    }
+    .eco__spoke,
+    .eco__orbit {
+      animation: eco-orbit 60s linear infinite;
+    }
+    .eco__arm {
+      animation: eco-orbit-inv 60s linear infinite;
+    }
+    /* Al pasar el puntero sobre una tarjeta se detiene TODA la órbita (así se conserva la separación entre tarjetas). */
+    .eco:has(.eco__node:hover) :is(.eco__spoke, .eco__orbit, .eco__arm) {
+      animation-play-state: paused;
+    }
+    .eco__card {
+      animation: eco-float var(--dur) ease-in-out var(--delay) infinite;
+      transition: scale 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .eco__node:hover .eco__card {
+      scale: 1.045;
+    }
+    .eco__bokeh {
+      animation: eco-float 10s ease-in-out -2s infinite;
+      --dy: -2cqi;
+      --dx: 1cqi;
+    }
+    .eco__bokeh--b {
+      animation-duration: 7s;
+      animation-delay: -5s;
+    }
+    .eco__bokeh--c {
+      animation-duration: 9s;
+      animation-delay: -1s;
+    }
+
+    .eco__flow {
+      animation: eco-flow 2.4s linear infinite;
+    }
+    .eco__packet {
+      animation: eco-packet var(--t) cubic-bezier(0.45, 0, 0.55, 1) var(--w) infinite;
+    }
+    .eco__packet--rev {
+      animation-direction: reverse;
+    }
+
+    .eco__halo {
+      animation: eco-pulse 5s ease-in-out infinite;
+    }
+    .eco__ripple {
+      animation: eco-ripple 4.5s ease-out infinite;
+    }
+    .eco__ring--a {
+      animation: eco-spin 48s linear infinite;
+    }
+    .eco__ring--b {
+      animation: eco-spin 30s linear infinite reverse;
+    }
+    .eco__orb {
+      animation: eco-breathe 7s ease-in-out infinite;
+    }
+    .eco__logo {
+      animation: eco-logo-float 5.5s ease-in-out infinite;
+    }
+
+    .k-typing circle {
+      animation: eco-blink 1.4s ease-in-out var(--n) infinite;
+    }
+    .k-node {
+      animation: eco-blink 3s ease-in-out var(--n) infinite;
+    }
+    .k-beam {
+      animation: eco-scan 2.2s ease-in-out infinite;
+    }
+
+    /* Pausa (hero fuera de pantalla o pestaña oculta). */
+    .eco[data-paused] :is(*, *::before, *::after) {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eco__packet,
+    .eco__ripple {
+      display: none;
+    }
+    .k-beam {
+      transform: translateY(115px);
+    }
+  }
+
+  @keyframes eco-float {
+    0%,
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    50% {
+      translate: var(--dx, 0) var(--dy, -1.5cqi);
+      rotate: 0.35deg;
+    }
+  }
+  @keyframes eco-orbit {
+    from {
+      rotate: var(--a0);
+    }
+    to {
+      rotate: calc(var(--a0) + 360deg);
+    }
+  }
+  @keyframes eco-orbit-inv {
+    from {
+      rotate: calc(var(--a0) * -1);
+    }
+    to {
+      rotate: calc(var(--a0) * -1 - 360deg);
+    }
+  }
+  @keyframes eco-flow {
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+  @keyframes eco-packet {
+    0% {
+      stroke-dashoffset: 30;
+    }
+    62%,
+    100% {
+      stroke-dashoffset: -190;
+    }
+  }
+  @keyframes eco-pulse {
+    0%,
+    100% {
+      transform: scale(0.94);
+      opacity: 0.75;
+    }
+    50% {
+      transform: scale(1.04);
+      opacity: 1;
+    }
+  }
+  @keyframes eco-ripple {
+    0% {
+      transform: scale(0.95);
+      opacity: 0.6;
+    }
+    80%,
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+  @keyframes eco-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes eco-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.035);
+    }
+  }
+  @keyframes eco-logo-float {
+    0%,
+    100% {
+      transform: translateY(0) scale(1);
+    }
+    50% {
+      transform: translateY(-1.5px) scale(1.04);
+    }
+  }
+  @keyframes eco-blink {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes eco-scan {
+    0%,
+    100% {
+      transform: translateY(100px);
+    }
+    50% {
+      transform: translateY(132px);
+    }
+  }
+
+  /* ---------- Pantallas estrechas: se simplifica ---------- */
+  @container (max-width: 26rem) {
+    .eco__tag,
+    .eco__ring--b,
+    .eco__bokeh--b {
+      display: none;
+    }
+    .eco__card {
+      border-radius: 4cqi;
+    }
+  }
+
+  /* ---------- Colores forzados ---------- */
+  @media (forced-colors: active) {
+    .eco__grid,
+    .eco__glow,
+    .eco__bokeh,
+    .eco__halo,
+    .eco__orb-shine,
+    .eco__card::after {
+      display: none;
+    }
+    .eco__card {
+      border-color: CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+    .eco__tag {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+    .eco__flow,
+    .eco__packet,
+    .k-net,
+    .k-flow,
+    .eco__ring circle:first-child {
+      stroke: CanvasText;
+    }
+    .eco__orb-fill {
+      fill: Canvas;
+      stroke: CanvasText;
+      stroke-width: 1.5;
+    }
+    .k-grad {
+      fill: Canvas;
+      stroke: CanvasText;
+      stroke-width: 1.5;
+    }
+    .eco__dot,
+    .k-acc,
+    .k-pri {
+      fill: CanvasText;
+    }
+    .k-check,
+    .k-spark,
+    .k-bolt,
+    .k-onp rect {
+      stroke: CanvasText;
+      fill: CanvasText;
+    }
+    .k-check {
+      fill: none;
+    }
+  }
+</style>
+

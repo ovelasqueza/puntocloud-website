@@ -1,0 +1,265 @@
+---
+/**
+ * TrustSignals — señales de confianza (Req. 2.4).
+ *
+ * Tres bloques opcionales (se omite el que llega vacío):
+ * - `cifras`: cifras verificables de la empresa (`<dl>`: valor + etiqueta).
+ * - `clientes`: nombres (y, opcionalmente, logotipos) de clientes.
+ * - `testimonios`: cita con nombre del autor y tipo de negocio (`<figure>`).
+ *
+ * ⚠️ Contenido provisional: las cifras, los clientes y los testimonios deben
+ * ser reales y verificables antes de publicar. El componente no inventa datos;
+ * la página que lo usa los aporta (y los marca como pendientes del cliente).
+ *
+ * Encabezados: `<h2>` de la sección y, si hay varios bloques, `<h3>` ocultos
+ * visualmente para que el lector de pantalla pueda navegar por ellos.
+ */
+import type { ImageMetadata } from 'astro';
+import ResponsiveImage from '../ResponsiveImage.astro';
+import SectionHeading from './SectionHeading.astro';
+
+export interface Cifra {
+  /** Valor ya formateado ("+500", "98 %"). */
+  valor: string;
+  etiqueta: string;
+}
+
+export interface Cliente {
+  nombre: string;
+  /** Logotipo opcional; si falta se muestra el nombre. */
+  logo?: { src: ImageMetadata | string; ancho?: number; alto?: number };
+}
+
+export interface Testimonio {
+  texto: string;
+  autor: string;
+  /** Tipo de negocio del autor (p. ej. "Droguería, Medellín"). */
+  negocio: string;
+}
+
+export interface Props {
+  titulo?: string;
+  cifras?: Cifra[];
+  clientes?: Cliente[];
+  testimonios?: Testimonio[];
+  id?: string;
+  class?: string;
+}
+
+const {
+  titulo = 'Negocios que ya confían en PuntoCloud',
+  cifras = [],
+  clientes = [],
+  testimonios = [],
+  id = 'confianza',
+  class: className,
+} = Astro.props;
+---
+
+<section class:list={['trust', className]} aria-labelledby={`${id}-titulo`}>
+  <SectionHeading id={`${id}-titulo`}>{titulo}</SectionHeading>
+
+  {
+    cifras.length > 0 && (
+      <div class="trust__block">
+        <h3 class="sr-only">Cifras de PuntoCloud</h3>
+        <dl class="trust__figures" data-animate="stagger">
+          {cifras.map((c) => (
+            <div class="trust__figure" data-animate-item>
+              <dt class="trust__figure-label">{c.etiqueta}</dt>
+              <dd class="trust__figure-value">{c.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )
+  }
+
+  {
+    clientes.length > 0 && (
+      <div class="trust__block">
+        <h3 class="sr-only">Clientes</h3>
+        <ul class="trust__clients" data-animate="stagger">
+          {clientes.map((c) => (
+            <li class="trust__client" data-animate-item>
+              {c.logo ? (
+                <ResponsiveImage
+                  {...(typeof c.logo.src === 'string'
+                    ? { src: c.logo.src, width: c.logo.ancho ?? 160, height: c.logo.alto ?? 48 }
+                    : { src: c.logo.src, width: Math.min(c.logo.src.width, 160) })}
+                  alt={c.nombre}
+                />
+              ) : (
+                <span>{c.nombre}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  {
+    testimonios.length > 0 && (
+      <div class="trust__block">
+        <h3 class="sr-only">Testimonios</h3>
+        <ul class="trust__quotes" data-animate="stagger">
+          {testimonios.map((t) => (
+            <li class="trust__quote-host" data-animate-item>
+              <figure class="trust__quote">
+                <blockquote>
+                  <p>{t.texto}</p>
+                </blockquote>
+                <figcaption>
+                  <strong>{t.autor}</strong>
+                  <span>{t.negocio}</span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .trust {
+    display: grid;
+    gap: var(--pc-section-gap);
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding-block: var(--pc-section-pad);
+    padding-inline: clamp(1rem, 4vw, 2rem);
+  }
+
+  ul,
+  dl {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .trust__figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 1rem;
+  }
+
+  .trust__figure {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.25rem;
+    padding: 1.25rem;
+    border: 1px solid transparent;
+    border-radius: 1.25rem;
+    background:
+      var(--pc-grad-tint) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+    box-shadow: 0 18px 36px -26px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+
+  .trust__figure-value {
+    margin: 0;
+    font-size: clamp(2rem, 1.5rem + 2.5vw, 3rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--pc-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trust__figure-label {
+    color: var(--pc-fg);
+    font-weight: 600;
+  }
+
+  .trust__clients {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+
+  .trust__client {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 3rem;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid var(--pc-border);
+    border-radius: 999px;
+    background-color: var(--pc-surface);
+    color: var(--pc-fg);
+    font-weight: 700;
+  }
+
+  .trust__quotes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+  }
+
+  .trust__quote-host {
+    container-type: inline-size;
+  }
+
+  .trust__quote {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    block-size: 100%;
+    margin: 0;
+    padding: 1.5rem;
+    border: 1px solid var(--pc-border);
+    border-radius: 1.25rem;
+    background-color: var(--pc-surface);
+    border-inline-start: 4px solid var(--pc-accent);
+  }
+  .trust__quote::before {
+    content: '“';
+    position: absolute;
+    inset-block-start: 0.25rem;
+    inset-inline-end: 1rem;
+    font-size: 4rem;
+    line-height: 1;
+    color: var(--pc-accent);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .trust__quote blockquote {
+    margin: 0;
+  }
+  .trust__quote p {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .trust__quote figcaption {
+    display: grid;
+    gap: 0.1rem;
+    color: var(--pc-fg-muted);
+    font-size: 0.9375rem;
+  }
+  .trust__quote figcaption strong {
+    color: var(--pc-fg);
+  }
+
+  @container (min-width: 28rem) {
+    .trust__quote p {
+      font-size: 1.1875rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .trust__figure,
+    .trust__client,
+    .trust__quote {
+      border-color: CanvasText;
+    }
+    .trust__figure {
+      background: Canvas;
+    }
+  }
+</style>

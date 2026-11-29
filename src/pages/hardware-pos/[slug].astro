@@ -1,0 +1,559 @@
+---
+/**
+ * Ficha_Producto de un Producto_Hardware o de un Combo_POS (Req. 7.1–7.6).
+ *
+ * - `getStaticPaths` genera una ficha por cada elemento publicado; los
+ *   borradores no tienen página (Req. 8.1, 8.6). Una URL que no existe responde
+ *   con la Pagina_Error_404 (Req. 24.2).
+ * - Productos y combos comparten la ruta `/hardware-pos/<id>`; el Validador_
+ *   Contenido garantiza que los ids no colisionen (Req. 8.5).
+ * - La imagen principal usa el mismo `view-transition-name` que la tarjeta del
+ *   catálogo (`productTransitionName`) para el morph entre páginas (Req. 20.2),
+ *   es la imagen LCP (`priority`) y las demás cargan de forma diferida.
+ * - Combos: lista los productos incluidos con enlace a su ficha (7.2) y el plan
+ *   de software incluido con enlace a `/software-pos` (7.3).
+ * - CTA único "Comprar por WhatsApp" con el nombre y la URL de la ficha (7.4); sin
+ *   formulario de cotización (decisión del dueño).
+ * - Hasta cuatro relacionados de la misma categoría (7.6) y JSON-LD `Product`
+ *   con `Offer` en COP (15.2). Las migas de pan las emite `PageLayout`.
+ *
+ * La meta descripción y el título se derivan del cuerpo y del nombre porque el
+ * esquema no tiene descripción corta (ver `src/lib/product-page.ts`).
+ */
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import ResponsiveImage from '../../components/ResponsiveImage.astro';
+import ProductCard from '../../components/sections/ProductCard.astro';
+import PriceTag from '../../components/sections/PriceTag.astro';
+import Cta from '../../components/Cta.astro';
+import { posPlans } from '../../config/site';
+import { assertContentIntegrity } from '../../lib/content-loader';
+import { productPath } from '../../lib/content-integrity';
+import { categoryLabel } from '../../lib/catalog-ui';
+import { MAX_RELATED_PRODUCTS, relatedByCategory } from '../../lib/related';
+import { productTransitionName, type ProductKind } from '../../lib/view-transition';
+import { buildProduct, toJsonLd } from '../../lib/structured-data';
+import {
+  AVAILABILITY_LABEL,
+  firstParagraph,
+  productMetaDescription,
+  productPageTitle,
+} from '../../lib/product-page';
+
+export const getStaticPaths = (async () => {
+  const { hardware, combos } = await assertContentIntegrity();
+  return [
+    ...hardware.map((entry) => ({
+      params: { slug: entry.data.id },
+      props: { tipo: 'producto' as const, entry },
+    })),
+    ...combos.map((entry) => ({
+      params: { slug: entry.data.id },
+      props: { tipo: 'combo' as const, entry },
+    })),
+  ];
+}) satisfies GetStaticPaths;
+
+type Props = Awaited<ReturnType<typeof getStaticPaths>>[number]['props'];
+
+const { tipo, entry } = Astro.props as Props;
+const item = entry.data;
+const kind: ProductKind = tipo;
+const path = productPath(item.id);
+const { hardware, combos } = await assertContentIntegrity();
+const { Content } = await render(entry);
+
+const title = productPageTitle(item.nombre);
+const description = productMetaDescription({
+  nombre: item.nombre,
+  cuerpo: entry.body,
+  precio: item.precio,
+  ivaIncluido: item.ivaIncluido,
+});
+const descripcionLd = firstParagraph(entry.body) || description;
+
+const [imagenPrincipal, ...imagenesExtra] = item.imagenes;
+const marca = tipo === 'producto' ? entry.data.marca : undefined;
+const sku = tipo === 'producto' ? entry.data.sku : undefined;
+const especificaciones = tipo === 'producto' ? entry.data.especificaciones : [];
+
+// Combo: productos incluidos (existen y están publicados: lo garantiza el Validador_Contenido).
+const incluidos =
+  tipo === 'combo'
+    ? entry.data.productos.flatMap((id) => {
+        const producto = hardware.find((h) => h.data.id === id);
+        return producto ? [producto.data] : [];
+      })
+    : [];
+const plan =
+  tipo === 'combo' && entry.data.planSoftwareIncluido
+    ? (posPlans.find((p) => p.id === entry.data.planSoftwareIncluido)?.nombre ??
+      entry.data.planSoftwareIncluido)
+    : undefined;
+
+// Relacionados: misma categoría y mismo tipo de elemento (productos con productos, combos con combos).
+const pool = (tipo === 'producto' ? hardware : combos).map((e) => ({ ...e.data, tipo: kind }));
+const relacionados = relatedByCategory(item, pool, MAX_RELATED_PRODUCTS);
+
+const disponibilidad = AVAILABILITY_LABEL[item.disponibilidad];
+const jsonLd = toJsonLd(
+  buildProduct({
+    id: item.id,
+    nombre: item.nombre,
+    descripcion: descripcionLd,
+    ruta: path,
+    imagenes: item.imagenes.map((i) => i.src.src),
+    precio: item.precio,
+    disponibilidad: item.disponibilidad,
+    sku,
+    marca,
+    categoria: categoryLabel(item.categoria),
+  }),
+);
+
+const transitionName = productTransitionName(item.id, kind);
+const whatsappContexto = { tipo: 'producto' as const, nombre: item.nombre, url: path };
+---
+
+<PageLayout
+  title={title}
+  description={description}
+  path={path}
+  type="website"
+  migas={{ '/hardware-pos': 'Equipos POS', [path]: item.nombre }}
+  whatsappContexto={whatsappContexto}
+>
+  <script is:inline slot="jsonld" type="application/ld+json" set:html={jsonLd} />
+
+  <article class="ficha" data-producto-id={item.id} data-tipo={tipo}>
+    <div class="ficha__top">
+      <section class="gallery" aria-label={`Imágenes de ${item.nombre}`}>
+        <ResponsiveImage
+          src={imagenPrincipal!.src}
+          alt={imagenPrincipal!.alt}
+          width={720}
+          sizes="(min-width: 64rem) 36rem, (min-width: 40rem) 90vw, 100vw"
+          priority
+          class="gallery__main"
+          style={`view-transition-name: ${transitionName}`}
+        />
+        {
+          imagenesExtra.length > 0 && (
+            <ul class="gallery__thumbs">
+              {imagenesExtra.map((img) => (
+                <li>
+                  <ResponsiveImage
+                    src={img.src}
+                    alt={img.alt}
+                    width={360}
+                    sizes="(min-width: 64rem) 17rem, 45vw"
+                    class="gallery__thumb"
+                  />
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </section>
+
+      <div class="summary">
+        <p class="summary__meta">
+          <span class="summary__category">{categoryLabel(item.categoria)}</span>
+          {tipo === 'combo' && <span class="summary__badge">Combo</span>}
+        </p>
+        <h1 class="summary__title">{item.nombre}</h1>
+        <p class="availability" data-disponibilidad={item.disponibilidad}>
+          <span class="availability__dot" aria-hidden="true"></span>
+          <span class="sr-only">Disponibilidad: </span>{disponibilidad}
+        </p>
+        <PriceTag precio={item.precio} ivaIncluido={item.ivaIncluido} size="lg" />
+
+        {
+          plan && (
+            <p class="summary__plan">
+              Incluye el plan <strong>{plan}</strong> del software POS.{' '}
+              <a href="/software-pos">Conoce el software POS</a>
+            </p>
+          )
+        }
+
+        <div class="summary__actions">
+          <Cta
+            ctaId={`ficha-${item.id}-whatsapp`}
+            whatsapp={whatsappContexto}
+            variant="whatsapp"
+            size="lg"
+            block
+          >
+            Comprar por WhatsApp
+          </Cta>
+        </div>
+      </div>
+    </div>
+
+    <section class="block" aria-labelledby="descripcion-titulo">
+      <h2 id="descripcion-titulo">Descripción</h2>
+      <div class="prose">
+        <Content />
+      </div>
+    </section>
+
+    {
+      incluidos.length > 0 && (
+        <section class="block" aria-labelledby="incluye-titulo">
+          <h2 id="incluye-titulo">Qué incluye este combo</h2>
+          <ul class="included">
+            {incluidos.map((p) => (
+              <li class="included__item">
+                <ResponsiveImage
+                  src={p.imagenes[0]!.src}
+                  alt=""
+                  width={160}
+                  sizes="6rem"
+                  class="included__img"
+                />
+                <a class="included__link" href={productPath(p.id)}>
+                  {p.nombre}
+                </a>
+              </li>
+            ))}
+            {plan && (
+              <li class="included__item included__item--plan">
+                <span class="included__plan-icon" aria-hidden="true">
+                  ☁
+                </span>
+                <a class="included__link" href="/software-pos">
+                  Software POS, plan {plan}
+                </a>
+              </li>
+            )}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      especificaciones.length > 0 && (
+        <section class="block" aria-labelledby="specs-titulo">
+          <h2 id="specs-titulo">Especificaciones técnicas</h2>
+          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="specs-titulo">
+            <table class="specs">
+              <caption class="sr-only">Especificaciones técnicas de {item.nombre}</caption>
+              <tbody>
+                {especificaciones.map((spec) => (
+                  <tr>
+                    <th scope="row">{spec.clave}</th>
+                    <td>{spec.valor}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      relacionados.length > 0 && (
+        <section class="block" aria-labelledby="relacionados-titulo" data-relacionados>
+          <h2 id="relacionados-titulo">También te puede interesar</h2>
+          <ul class="related">
+            {relacionados.map((r) => (
+              <li>
+                <ProductCard
+                  id={r.id}
+                  tipo={r.tipo}
+                  nombre={r.nombre}
+                  categoria={categoryLabel(r.categoria)}
+                  precio={r.precio}
+                  ivaIncluido={r.ivaIncluido}
+                  imagen={r.imagenes[0]!}
+                  href={productPath(r.id)}
+                  nivel={3}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</PageLayout>
+
+<style>
+  .ficha {
+    display: grid;
+    gap: clamp(2rem, 1.5rem + 3vw, 4rem);
+  }
+
+  .ficha__top {
+    display: grid;
+    gap: clamp(1.5rem, 1rem + 3vw, 3rem);
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .ficha__top {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+  }
+
+  /* Galería */
+  .gallery {
+    display: grid;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+  .gallery :global(.gallery__main) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    border-radius: 1.5rem;
+    border: 1px solid var(--pc-border);
+    background: #fff;
+  }
+  .gallery__thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gallery__thumbs :global(.gallery__thumb) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    border-radius: 1rem;
+    border: 1px solid var(--pc-border);
+    background: #fff;
+  }
+
+  /* Resumen y compra */
+  .summary {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+    border: 1px solid transparent;
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(22rem 12rem at 100% 0%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-mid), transparent), transparent 70%) padding-box,
+      linear-gradient(var(--pc-surface), var(--pc-surface)) padding-box,
+      var(--pc-grad-edge) border-box;
+  }
+  @media (min-width: 64rem) {
+    .summary {
+      position: sticky;
+      inset-block-start: 6rem;
+    }
+  }
+  .summary__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pc-fg-muted);
+  }
+  .summary__badge {
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    background: var(--pc-grad-brand);
+    color: var(--pc-on-primary);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .summary__title {
+    margin: 0;
+    font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+  .summary__plan {
+    margin: 0;
+    color: var(--pc-fg-muted);
+  }
+  .summary__plan a {
+    color: var(--pc-primary);
+    font-weight: 600;
+  }
+  .summary__actions {
+    display: grid;
+    gap: 0.75rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .availability {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    inline-size: fit-content;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--pc-success);
+  }
+  .availability[data-disponibilidad='agotado'] {
+    color: var(--pc-error);
+  }
+  .availability[data-disponibilidad='bajo-pedido'] {
+    color: var(--pc-warning);
+  }
+  .availability__dot {
+    inline-size: 0.6rem;
+    block-size: 0.6rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Bloques de contenido */
+  .block {
+    display: grid;
+    gap: 1rem;
+    max-inline-size: 60rem;
+  }
+  .block h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 1.15rem + 1vw, 1.9rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .prose {
+    display: grid;
+    gap: 1rem;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    max-inline-size: 65ch;
+  }
+  .prose :global(p) {
+    margin: 0;
+  }
+
+  /* Combo: incluidos */
+  .included {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .included__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem;
+    border: 1px solid var(--pc-border);
+    border-radius: 1rem;
+    background-color: var(--pc-surface);
+  }
+  .included__item :global(.included__img) {
+    flex: none;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    object-fit: cover;
+    border-radius: 0.75rem;
+  }
+  .included__plan-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    border-radius: 0.75rem;
+    font-size: 2rem;
+    background: var(--pc-grad-brand);
+    color: var(--pc-on-primary);
+  }
+  .included__link {
+    font-weight: 700;
+    color: var(--pc-fg);
+    text-decoration: none;
+    text-wrap: balance;
+  }
+  .included__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .included__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .included__item:has(.included__link:focus-visible) {
+    outline: var(--pc-focus-width) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset);
+  }
+  .included__link:focus-visible {
+    outline: none;
+  }
+
+  /* Especificaciones */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--pc-border);
+    border-radius: 1rem;
+  }
+  .table-wrap:focus-visible {
+    outline: var(--pc-focus-width) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset);
+  }
+  .specs {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+  .specs th,
+  .specs td {
+    padding: 0.85rem 1rem;
+    text-align: start;
+    vertical-align: top;
+    border-block-end: 1px solid var(--pc-border);
+  }
+  .specs tr:last-child > * {
+    border-block-end: 0;
+  }
+  .specs th {
+    inline-size: min(40%, 14rem);
+    font-weight: 700;
+    color: var(--pc-fg);
+    background-color: var(--pc-surface-alt);
+  }
+
+  /* Relacionados */
+  .related {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .block[data-relacionados] {
+    max-inline-size: none;
+  }
+
+  @media (forced-colors: active) {
+    .summary,
+    .included__item,
+    .table-wrap,
+    .availability {
+      border-color: CanvasText;
+    }
+  }
+</style>

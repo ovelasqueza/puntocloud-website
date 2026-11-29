@@ -1,0 +1,76 @@
+---
+/**
+ * Breadcrumbs — migas de pan visibles y su `BreadcrumbList` (Req. 1.8, 15.5).
+ *
+ * Una sola fuente de datos: la salida de `buildBreadcrumbs` alimenta tanto la
+ * lista visible como el JSON-LD, así ambos tienen siempre los mismos elementos
+ * en el mismo orden.
+ *
+ * - Si la profundidad de la URL es menor que dos, `buildBreadcrumbs` devuelve
+ *   una lista vacía y el componente no renderiza nada (ni `<nav>` ni JSON-LD).
+ * - El último elemento es la página actual: texto con `aria-current="page"`,
+ *   sin enlace.
+ * - Los separadores son decorativos (`aria-hidden`); la estructura la da `<ol>`.
+ *
+ * Uso:
+ *   <Breadcrumbs titulos={{ '/hardware-pos': 'Hardware POS', [Astro.url.pathname]: producto.nombre }} />
+ */
+import {
+  buildBreadcrumbs,
+  type BreadcrumbItem,
+  type BreadcrumbTitles,
+} from '../lib/navigation';
+import { buildBreadcrumbList, toJsonLd, type BreadcrumbInput } from '../lib/structured-data';
+
+export interface Props {
+  /** Ruta de la página. Por defecto, `Astro.url.pathname`. */
+  path?: string;
+  /** Títulos por ruta; sin título, el nombre se deriva del segmento de la URL. */
+  titulos?: BreadcrumbTitles;
+}
+
+const { path = Astro.url.pathname, titulos = {} } = Astro.props;
+
+const items: BreadcrumbItem[] = buildBreadcrumbs(path, titulos);
+
+/** Convierte las migas visibles a la entrada del `BreadcrumbList` (ruta → href). */
+const toBreadcrumbInput = (item: BreadcrumbItem): BreadcrumbInput => ({
+  nombre: item.nombre,
+  href: item.ruta,
+});
+
+const jsonLd = items.length > 0 ? toJsonLd(buildBreadcrumbList(items.map(toBreadcrumbInput))) : '';
+---
+
+{
+  items.length > 0 && (
+    <Fragment>
+      <nav aria-label="Migas de pan" class="breadcrumbs text-sm text-fg-muted">
+        <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {items.map((item) => (
+            <li class="inline-flex items-center gap-x-2">
+              {item.posicion > 1 && (
+                <span aria-hidden="true" class="text-fg-muted">
+                  /
+                </span>
+              )}
+              {item.actual ? (
+                <span aria-current="page" class="font-medium text-fg">
+                  {item.nombre}
+                </span>
+              ) : (
+                <a
+                  href={item.ruta}
+                  class="inline-flex min-h-6 items-center underline underline-offset-2 hover:text-fg"
+                >
+                  {item.nombre}
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <script is:inline type="application/ld+json" set:html={jsonLd} />
+    </Fragment>
+  )
+}

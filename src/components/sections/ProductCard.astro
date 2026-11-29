@@ -1,0 +1,397 @@
+---
+/**
+ * ProductCard — tarjeta de un Producto_Hardware o Combo_POS (Req. 6.1, 22.4).
+ *
+ * Muestra imagen, nombre, categoría, precio (`PriceTag`) y enlace a la
+ * Ficha_Producto. Estructura según la guía `card`: `<article>` con la imagen
+ * como primer hijo, el encabezado con el enlace principal, el precio y un pie
+ * visual; el enlace se extiende a toda la tarjeta con `::after`.
+ *
+ * view-transition-name (Req. 20.2): la imagen lleva
+ * `view-transition-name: product-<id>` (`combo-<id>` para combos), calculado
+ * con `productTransitionName`. La Ficha_Producto DEBE usar el mismo nombre en
+ * su imagen principal para que el navegador anime la imagen entre ambas
+ * páginas. El nombre debe ser único en el documento; el id de contenido es
+ * único por colección y el prefijo evita colisiones entre productos y combos.
+ *
+ * Adaptación: `.product-card-host` es el contenedor de tamaño; con espacio
+ * suficiente la tarjeta pasa de columna a imagen lateral (solo si tiene
+ * imagen, mediante `:has()`).
+ *
+ * `imagen.src` acepta `ImageMetadata` (colecciones con `image()`) o una ruta
+ * de `public/` (entonces se usan `ancho`/`alto`). `prioridad` marca la imagen
+ * como LCP (usar solo en la primera tarjeta visible, si aplica).
+ */
+import type { ImageMetadata } from 'astro';
+import ResponsiveImage from '../ResponsiveImage.astro';
+import PriceTag from './PriceTag.astro';
+import { productTransitionName, type ProductKind } from '../../lib/view-transition';
+
+export interface Props {
+  /** Identificador del contenido (`hardware.id` o `combos.id`). */
+  id: string;
+  tipo?: ProductKind;
+  nombre: string;
+  /** Etiqueta visible de la categoría (p. ej. "Impresoras"). */
+  categoria: string;
+  precio: number;
+  ivaIncluido: boolean;
+  imagen: { src: ImageMetadata | string; alt: string };
+  /** Ruta de la Ficha_Producto. */
+  href: string;
+  /** Dimensiones de una imagen de `public/` (ignoradas con `ImageMetadata`). */
+  ancho?: number;
+  alto?: number;
+  /** Imagen LCP: `fetchpriority="high"` sin `lazy`. */
+  prioridad?: boolean;
+  nivel?: 2 | 3 | 4;
+  /** Diseño destacado (combo en 2 columnas): foto grande y lista de inclusiones. */
+  destacada?: boolean;
+  /** Elementos incluidos; solo se muestran con `destacada`. */
+  incluye?: string[];
+  class?: string;
+}
+
+const {
+  id,
+  tipo = 'producto',
+  nombre,
+  categoria,
+  precio,
+  ivaIncluido,
+  imagen,
+  href,
+  ancho = 640,
+  alto = 480,
+  prioridad = false,
+  nivel = 3,
+  destacada = false,
+  incluye = [],
+  class: className,
+} = Astro.props;
+
+const Heading = `h${nivel}` as 'h3';
+const transitionName = productTransitionName(id, tipo);
+const imageProps =
+  typeof imagen.src === 'string'
+    ? { src: imagen.src, width: ancho, height: alto }
+    : { src: imagen.src, width: Math.min(imagen.src.width, destacada ? 960 : 640) };
+const imageSizes = destacada
+  ? '(min-width: 64rem) 40rem, (min-width: 40rem) 90vw, 92vw'
+  : '(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 92vw';
+---
+
+<div class:list={['product-card-host', className]}>
+  <article
+    class:list={['product-card', destacada && 'product-card--featured']}
+    data-animate="fade-up"
+    data-product-id={id}
+    data-tipo={tipo}
+    data-categoria={categoria}
+  >
+    <ResponsiveImage
+      {...imageProps}
+      alt={imagen.alt}
+      sizes={imageSizes}
+      priority={prioridad}
+      class="product-card__img"
+      style={`view-transition-name: ${transitionName}`}
+    />
+    <header class="product-card__header">
+      <p class="product-card__meta">
+        <span class="product-card__category">{categoria}</span>
+        {tipo === 'combo' && <span class="product-card__badge">Combo completo</span>}
+      </p>
+      <Heading class="product-card__title">
+        <a class="product-card-link" href={href}>{nombre}</a>
+      </Heading>
+    </header>
+    <PriceTag precio={precio} ivaIncluido={ivaIncluido} class="product-card__price" />
+    {
+      destacada && incluye.length > 0 && (
+        <ul class="product-card__includes" aria-label="Incluye">
+          {incluye.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      )
+    }
+    <footer class="product-card__footer" aria-hidden="true">
+      <span>Ver detalle</span>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+        <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+      </svg>
+    </footer>
+  </article>
+</div>
+
+<style>
+  .product-card-host {
+    container-type: inline-size;
+    container-name: product-card;
+    block-size: 100%;
+  }
+
+  .product-card {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    block-size: 100%;
+    padding: 0.75rem 0.75rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: 1.25rem;
+    /* Tinte azul/cian y borde degradado (capa inferior, visible solo en el borde). */
+    background:
+      var(--pc-grad-tint) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+    overflow: clip;
+    transition:
+      translate 200ms ease-out,
+      box-shadow 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+
+  .product-card > :global(picture),
+  .product-card > :global(img) {
+    display: block;
+    min-inline-size: 0;
+  }
+  .product-card :global(.product-card__img),
+  .product-card :global(picture img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    /* Fotos de producto con fondo blanco y formatos distintos: se muestran completas. */
+    object-fit: contain;
+    border-radius: 0.9rem;
+    background: #fff;
+  }
+
+  .product-card > :not(picture, img) {
+    padding-inline: 0.5rem;
+  }
+
+  .product-card__header {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .product-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--pc-fg-muted);
+  }
+
+  .product-card__badge {
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    background: var(--pc-grad-brand);
+    color: var(--pc-on-primary);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .product-card__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .product-card-link {
+    color: var(--pc-fg);
+    text-decoration: none;
+  }
+  .product-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .product-card-link:focus-visible {
+    outline: none;
+  }
+  .product-card:has(.product-card-link:focus-visible) {
+    outline: var(--pc-focus-width) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset);
+  }
+
+  .product-card__footer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--pc-primary);
+    font-weight: 700;
+  }
+
+  .product-card:has(.product-card-link:hover) {
+    border-color: var(--pc-primary);
+    box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .product-card:has(.product-card-link:hover) {
+      translate: 0 -4px;
+    }
+  }
+
+  /* Contenedor ancho (lista): imagen lateral. Solo si la tarjeta tiene imagen. */
+  @container product-card (min-width: 36rem) {
+    .product-card:has(> picture, > img) {
+      grid-template-columns: minmax(0, 14rem) 1fr;
+      column-gap: 1.25rem;
+      align-items: start;
+    }
+    .product-card:has(> picture, > img) > :global(picture),
+    .product-card:has(> picture, > img) > :global(img) {
+      grid-row: 1 / span 3;
+    }
+    .product-card:has(> picture, > img) > :not(picture, img) {
+      grid-column: 2;
+    }
+  }
+
+  /*
+   * Diseño destacado (combo de 2 columnas). Apilado por defecto: foto grande
+   * arriba; con ≥34rem de ancho de tarjeta, foto héroe a la izquierda (~55 %)
+   * a todo el alto y contenido centrado a la derecha con el enlace al pie.
+   */
+  .product-card--featured {
+    gap: 0.9rem;
+    box-shadow: 0 24px 50px -32px color-mix(in srgb, var(--pc-primary) 60%, transparent);
+  }
+  .product-card--featured > :global(picture) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #fff 0%, #f4faff 55%, #e6f6fb 100%);
+  }
+  /* Resplandor tenue detrás del producto. */
+  .product-card--featured > :global(picture)::before {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--pc-primary) 16%, transparent), transparent);
+    filter: blur(18px);
+  }
+  .product-card--featured :global(.product-card__img),
+  .product-card--featured :global(picture img) {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 16rem;
+    aspect-ratio: 4 / 3;
+    padding: 1rem;
+    object-fit: contain;
+    background: transparent;
+    border-radius: 1rem;
+  }
+  .product-card--featured .product-card__title {
+    font-family: var(--pc-font-display, inherit);
+    font-size: clamp(1.4rem, 1rem + 1.6cqi, 2rem);
+    line-height: 1.15;
+  }
+  .product-card--featured :global(.product-card__price) {
+    font-size: 1.5rem;
+  }
+  .product-card__includes {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0 0.5rem;
+    list-style: none;
+    color: var(--pc-fg);
+    font-size: 0.95rem;
+  }
+  .product-card__includes li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.55rem;
+    align-items: baseline;
+  }
+  .product-card__includes li::before {
+    content: '✓';
+    color: var(--pc-primary);
+    font-weight: 800;
+  }
+  .product-card--featured .product-card__footer {
+    align-self: end;
+  }
+
+  @container product-card (min-width: 34rem) {
+    .product-card.product-card--featured:has(> picture, > img) {
+      grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+      grid-template-rows: 1fr auto auto auto 1fr auto;
+      column-gap: 1.5rem;
+      row-gap: 0.9rem;
+      align-content: stretch;
+      align-items: start;
+      padding: 0.75rem 1rem 1.25rem 0.75rem;
+    }
+    .product-card.product-card--featured:has(> picture, > img) > :global(picture),
+    .product-card.product-card--featured:has(> picture, > img) > :global(img) {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      align-self: stretch;
+      min-block-size: 16rem;
+    }
+    .product-card.product-card--featured:has(> picture, > img) > :global(picture) :global(img) {
+      aspect-ratio: auto;
+    }
+    .product-card.product-card--featured:has(> picture, > img) > .product-card__header {
+      grid-column: 2;
+      grid-row: 2;
+    }
+    .product-card.product-card--featured:has(> picture, > img) > :global(.product-card__price) {
+      grid-column: 2;
+      grid-row: 3;
+    }
+    .product-card.product-card--featured:has(> picture, > img) > .product-card__includes {
+      grid-column: 2;
+      grid-row: 4;
+    }
+    .product-card.product-card--featured:has(> picture, > img) > .product-card__footer {
+      grid-column: 2;
+      grid-row: 6;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .product-card--featured :global(picture img) {
+      transition: scale 300ms ease-out;
+    }
+    .product-card--featured:has(.product-card-link:hover) :global(picture img) {
+      scale: 1.03;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-card {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+    .product-card--featured > :global(picture) {
+      background: Canvas;
+    }
+    .product-card--featured > :global(picture)::before {
+      display: none;
+    }
+    .product-card__includes li::before {
+      color: CanvasText;
+    }
+  }
+</style>

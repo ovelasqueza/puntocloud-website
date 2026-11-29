@@ -1,0 +1,58 @@
+---
+/**
+ * Pagina_Error_404.
+ *
+ * Mensaje en espanol, enlace a la Pagina_Inicio y enlaces a las
+ * Paginas_Comerciales principales (Req. 24.3). Sin Boton_WhatsApp flotante
+ * (Req. 12.1) y con `noindex` (Req. 16.2, 16.6). Cloudflare Static Assets la
+ * sirve con HTTP 404 mediante `not_found_handling: "404-page"` (Req. 24.2).
+ *
+ * Requisitos: 12.1, 16.2, 16.6, 24.2, 24.3
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Cta from '../components/Cta.astro';
+import { contactPath, mainNav } from '../config/site';
+
+const destinos = mainNav.filter((item) => item.href !== '/' && item.href !== contactPath);
+---
+
+<BaseLayout
+  title="Página no encontrada (404) | PuntoCloud"
+  description="La página que buscas no existe o cambió de dirección. Vuelve al inicio o explora el software POS, el hardware, el desarrollo web y la IA de PuntoCloud."
+  path="/404"
+  noindex
+  ocultarWhatsApp
+>
+  <section class="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 py-16 text-center sm:py-24">
+    <p class="bg-linear-to-r from-primary to-accent bg-clip-text text-7xl font-extrabold text-transparent sm:text-9xl" aria-hidden="true">
+      404
+    </p>
+    <h1 class="text-3xl font-bold text-balance sm:text-4xl">Esta página se perdió en la nube</h1>
+    <p class="max-w-prose text-lg text-balance text-fg-muted">
+      No encontramos la dirección que buscas. Puede que el enlace esté desactualizado o que la página haya cambiado de lugar.
+    </p>
+
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <Cta ctaId="404-inicio" href="/" variant="primary" size="lg">Volver al inicio</Cta>
+      <Cta ctaId="404-contacto" href={contactPath} variant="ghost" size="lg">Contáctanos</Cta>
+    </div>
+
+    <nav aria-labelledby="404-explora" class="mt-6 w-full">
+      <h2 id="404-explora" class="mb-4 text-xl font-semibold">O explora nuestras secciones</h2>
+      <ul class="grid gap-3 sm:grid-cols-2">
+        {
+          destinos.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="flex min-h-11 items-center justify-center rounded-xl border-2 border-primary/30 px-4 py-3 font-medium no-underline transition-colors hover:border-primary hover:bg-primary hover:text-on-primary"
+              >
+                {item.etiqueta}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </section>
+</BaseLayout>

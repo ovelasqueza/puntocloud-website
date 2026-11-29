@@ -1,0 +1,882 @@
+---
+/**
+ * HeroWebVisual — escena animada de Desarrollo web para el slot `media` del
+ * Hero de `/desarrollo-web`.
+ *
+ * Una ventana de navegador: la barra de direcciones "escribe" un dominio
+ * genérico, la página se arma por bloques (menú, portada, tarjetas, pie), un
+ * cursor llega al botón principal y hace clic. Después se deslizan una tableta
+ * y un teléfono (diseño adaptable), tres medidores circulares se llenan (rendimiento
+ * al máximo, decorativo) y un símbolo de código flota al lado.
+ *
+ * - Decorativo: `aria-hidden`, sin elementos enfocables, sin cifras ni precios.
+ *   Sin imágenes: solo SVG y CSS. El único texto es el dominio genérico.
+ * - Colores: tokens `--pc-*` (azul, blanco y cian), válidos en modo claro y oscuro.
+ * - Bucle de 11 s con transform/opacity (más stroke-dashoffset en los medidores).
+ *   Con `prefers-reduced-motion: reduce` queda estática (escena ya "armada").
+ * - Caja de 600 × 552 (`aspect-ratio`: sin CLS); tamaños en `cqi`.
+ * - La entrada la hace el Motor_Animaciones sobre `data-animate="hero-media"` del Hero.
+ * - El script (<1 KB) solo pausa las animaciones fuera de pantalla o con la pestaña oculta.
+ */
+---
+
+<div class="web" aria-hidden="true" data-web-visual>
+  <div class="web__grid"></div>
+  <div class="web__glow"></div>
+  <i class="web__bokeh web__bokeh--a"></i>
+  <i class="web__bokeh web__bokeh--b"></i>
+
+  <svg class="web__defs" width="0" height="0" focusable="false">
+    <defs>
+      <linearGradient id="web-g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" style="stop-color: var(--pc-primary)"></stop>
+        <stop offset="1" style="stop-color: var(--pc-accent)"></stop>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Ventana de navegador -->
+  <div class="web__panel web__browser">
+    <svg viewBox="0 0 420 320" focusable="false">
+      <rect class="s-bar2" width="420" height="34"></rect>
+      <circle class="s-dot" cx="16" cy="17" r="4"></circle>
+      <circle class="s-dot" cx="28" cy="17" r="4"></circle>
+      <circle class="s-dot" cx="40" cy="17" r="4"></circle>
+      <rect class="s-field" x="62" y="8" width="300" height="18" rx="9"></rect>
+      <circle class="s-acc" cx="76" cy="17" r="3.5"></circle>
+      <text class="s-url" x="90" y="21">tusitio.co</text>
+      <rect class="s-cover" x="88" y="10" width="68" height="14"></rect>
+      <rect class="s-caret" x="89" y="11" width="1.5" height="12"></rect>
+
+      <!-- Menú -->
+      <g class="s-blk s-b1">
+        <rect class="s-card" x="14" y="44" width="392" height="22" rx="8"></rect>
+        <circle class="s-grad" cx="30" cy="55" r="6"></circle>
+        <rect class="s-bar" x="44" y="53" width="44" height="4" rx="2"></rect>
+        <rect class="s-bar" x="300" y="53" width="22" height="4" rx="2"></rect>
+        <rect class="s-bar" x="330" y="53" width="22" height="4" rx="2"></rect>
+        <rect class="s-bar" x="360" y="53" width="22" height="4" rx="2"></rect>
+      </g>
+
+      <!-- Portada -->
+      <g class="s-blk s-b2">
+        <rect class="s-grad" x="14" y="74" width="392" height="100" rx="10"></rect>
+        <circle class="s-onp s-onp--soft" cx="336" cy="124" r="36"></circle>
+        <circle class="s-onp s-onp--soft" cx="336" cy="124" r="22"></circle>
+        <circle class="s-acc" cx="372" cy="96" r="6"></circle>
+        <rect class="s-onp" x="30" y="92" width="190" height="10" rx="5"></rect>
+        <rect class="s-onp s-onp--mid" x="30" y="112" width="140" height="6" rx="3"></rect>
+        <rect class="s-onp s-onp--mid" x="30" y="124" width="110" height="6" rx="3"></rect>
+        <g class="s-cta">
+          <rect class="s-onp" x="30" y="142" width="82" height="22" rx="11"></rect>
+          <rect class="s-pri" x="46" y="150" width="50" height="6" rx="3"></rect>
+        </g>
+        <circle class="s-click" cx="71" cy="153" r="14"></circle>
+      </g>
+
+      <!-- Tarjetas -->
+      <g class="s-blk s-b3">
+        <rect class="s-card" x="14" y="184" width="116" height="70" rx="10"></rect>
+        <circle class="s-grad" cx="34" cy="204" r="9"></circle>
+        <rect class="s-bar" x="28" y="224" width="60" height="5" rx="2.5"></rect>
+        <rect class="s-bar s-soft" x="28" y="235" width="84" height="4" rx="2"></rect>
+      </g>
+      <g class="s-blk s-b4">
+        <rect class="s-card" x="152" y="184" width="116" height="70" rx="10"></rect>
+        <circle class="s-acc" cx="172" cy="204" r="9"></circle>
+        <rect class="s-bar" x="166" y="224" width="60" height="5" rx="2.5"></rect>
+        <rect class="s-bar s-soft" x="166" y="235" width="84" height="4" rx="2"></rect>
+      </g>
+      <g class="s-blk s-b5">
+        <rect class="s-card" x="290" y="184" width="116" height="70" rx="10"></rect>
+        <circle class="s-grad" cx="310" cy="204" r="9"></circle>
+        <rect class="s-bar" x="304" y="224" width="60" height="5" rx="2.5"></rect>
+        <rect class="s-bar s-soft" x="304" y="235" width="84" height="4" rx="2"></rect>
+      </g>
+
+      <!-- Pie -->
+      <g class="s-blk s-b6">
+        <rect class="s-card" x="14" y="264" width="392" height="44" rx="10"></rect>
+        <rect class="s-bar" x="28" y="278" width="70" height="5" rx="2.5"></rect>
+        <rect class="s-bar s-soft" x="28" y="290" width="120" height="4" rx="2"></rect>
+        <circle class="s-bar" cx="340" cy="286" r="6"></circle>
+        <circle class="s-bar" cx="364" cy="286" r="6"></circle>
+        <circle class="s-bar" cx="388" cy="286" r="6"></circle>
+      </g>
+
+      <!-- Aviso de éxito tras el clic -->
+      <g class="s-toast">
+        <rect class="s-toast-bg" x="250" y="146" width="148" height="26" rx="13"></rect>
+        <circle class="s-acc" cx="266" cy="159" r="8"></circle>
+        <path class="s-tick" d="M262 159l3 3 6-7"></path>
+        <rect class="s-bar" x="282" y="156" width="96" height="5" rx="2.5"></rect>
+      </g>
+
+      <!-- Cursor -->
+      <path class="s-cursor" d="M0 0V17l4.6-4 3.4 7.6 2.6-1.2-3.4-7.4H14z"></path>
+    </svg>
+  </div>
+
+  <!-- Tableta -->
+  <div class="web__panel web__tablet">
+    <svg viewBox="0 0 120 160" focusable="false">
+      <rect class="s-screen" x="8" y="8" width="104" height="144" rx="7"></rect>
+      <rect class="s-card" x="14" y="14" width="92" height="10" rx="5"></rect>
+      <rect class="s-grad" x="14" y="30" width="92" height="46" rx="6"></rect>
+      <rect class="s-onp" x="22" y="40" width="50" height="6" rx="3"></rect>
+      <rect class="s-onp s-onp--mid" x="22" y="52" width="38" height="4" rx="2"></rect>
+      <rect class="s-onp" x="22" y="62" width="24" height="8" rx="4"></rect>
+      <rect class="s-card" x="14" y="84" width="44" height="30" rx="6"></rect>
+      <rect class="s-card" x="62" y="84" width="44" height="30" rx="6"></rect>
+      <circle class="s-grad" cx="24" cy="94" r="4"></circle>
+      <circle class="s-acc" cx="72" cy="94" r="4"></circle>
+      <rect class="s-bar" x="20" y="104" width="28" height="3.5" rx="1.75"></rect>
+      <rect class="s-bar" x="68" y="104" width="28" height="3.5" rx="1.75"></rect>
+      <rect class="s-card" x="14" y="122" width="92" height="24" rx="6"></rect>
+      <rect class="s-bar" x="22" y="130" width="40" height="4" rx="2"></rect>
+    </svg>
+  </div>
+
+  <!-- Teléfono -->
+  <div class="web__panel web__phone">
+    <svg viewBox="0 0 70 140" focusable="false">
+      <rect class="s-screen" x="6" y="8" width="58" height="124" rx="9"></rect>
+      <rect class="s-bar" x="27" y="12" width="16" height="3" rx="1.5"></rect>
+      <rect class="s-card" x="12" y="20" width="46" height="8" rx="4"></rect>
+      <rect class="s-grad" x="12" y="33" width="46" height="36" rx="6"></rect>
+      <rect class="s-onp" x="17" y="40" width="26" height="5" rx="2.5"></rect>
+      <rect class="s-onp s-onp--mid" x="17" y="50" width="20" height="3.5" rx="1.75"></rect>
+      <rect class="s-onp" x="17" y="58" width="16" height="6" rx="3"></rect>
+      <rect class="s-card" x="12" y="75" width="46" height="18" rx="5"></rect>
+      <rect class="s-card" x="12" y="97" width="46" height="18" rx="5"></rect>
+      <circle class="s-acc" cx="21" cy="84" r="3.5"></circle>
+      <circle class="s-grad" cx="21" cy="106" r="3.5"></circle>
+      <rect class="s-bar" x="29" y="82" width="22" height="3.5" rx="1.75"></rect>
+      <rect class="s-bar" x="29" y="104" width="22" height="3.5" rx="1.75"></rect>
+    </svg>
+  </div>
+
+  <!-- Medidores de rendimiento (decorativos) -->
+  <div class="web__panel web__gauges">
+    <svg viewBox="0 0 64 64" focusable="false">
+      <circle class="s-track" cx="32" cy="32" r="24"></circle>
+      <circle class="s-ring s-g1" pathLength="100" cx="32" cy="32" r="24"></circle>
+      <path class="s-gcheck s-g1" pathLength="100" d="M22 33l7 7 13-14"></path>
+    </svg>
+    <svg viewBox="0 0 64 64" focusable="false">
+      <circle class="s-track" cx="32" cy="32" r="24"></circle>
+      <circle class="s-ring s-g2" pathLength="100" cx="32" cy="32" r="24"></circle>
+      <path class="s-gcheck s-g2" pathLength="100" d="M22 33l7 7 13-14"></path>
+    </svg>
+    <svg viewBox="0 0 64 64" focusable="false">
+      <circle class="s-track" cx="32" cy="32" r="24"></circle>
+      <circle class="s-ring s-g3" pathLength="100" cx="32" cy="32" r="24"></circle>
+      <path class="s-gcheck s-g3" pathLength="100" d="M22 33l7 7 13-14"></path>
+    </svg>
+  </div>
+
+  <!-- Símbolo de código -->
+  <div class="web__panel web__code">
+    <svg viewBox="0 0 68 40" focusable="false">
+      <path class="s-code s-code--pri" d="M20 11l-9 9 9 9M48 11l9 9-9 9"></path>
+      <path class="s-code s-code--acc" d="M39 8l-10 24"></path>
+    </svg>
+  </div>
+</div>
+
+<script>
+  // Pausa las animaciones fuera de pantalla o con la pestaña oculta.
+  const root = document.querySelector<HTMLElement>('[data-web-visual]');
+  if (root) {
+    let visible = true;
+    const sync = () => root.toggleAttribute('data-paused', !visible || document.hidden);
+    new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting;
+      sync();
+    }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+  }
+</script>
+
+<style>
+  .web {
+    position: relative;
+    isolation: isolate;
+    inline-size: 100%;
+    max-inline-size: 34rem;
+    aspect-ratio: 600 / 552;
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+
+  /* ---------- Fondo ---------- */
+  .web__grid {
+    position: absolute;
+    inset: 2%;
+    z-index: -3;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--pc-border-strong) 38%, transparent) 1px, transparent 1.6px);
+    background-size: 5cqi 5cqi;
+    mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+  }
+  .web__glow {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+    background:
+      radial-gradient(46% 46% at 40% 38%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-strong), transparent), transparent 75%),
+      radial-gradient(40% 40% at 88% 14%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-strong), transparent), transparent 75%),
+      radial-gradient(40% 40% at 14% 92%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 75%);
+  }
+  .web__bokeh {
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--pc-accent), transparent 70%);
+    pointer-events: none;
+  }
+  .web__bokeh--a {
+    inset-block-start: 62%;
+    inset-inline-start: 90%;
+    inline-size: 7%;
+    aspect-ratio: 1;
+    opacity: 0.4;
+  }
+  .web__bokeh--b {
+    inset-block-start: 0%;
+    inset-inline-start: 50%;
+    inline-size: 5%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle, var(--pc-primary), transparent 70%);
+    opacity: 0.4;
+  }
+  .web__defs {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+  }
+
+  /* ---------- Paneles de cristal ---------- */
+  .web__panel {
+    position: absolute;
+    border: 1px solid transparent;
+    border-radius: 3.4cqi;
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--pc-primary) 7%, var(--pc-surface)), var(--pc-surface) 65%) padding-box,
+      var(--pc-grad-edge) border-box;
+    box-shadow:
+      0 3cqi 6cqi -3cqi color-mix(in srgb, var(--pc-primary) 45%, transparent),
+      0 0.6cqi 1.4cqi -0.6cqi color-mix(in srgb, var(--pc-fg) 18%, transparent);
+  }
+  .web__panel > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  .web__browser {
+    inset-inline-start: 1%;
+    inset-block-start: 6%;
+    inline-size: 66%;
+    aspect-ratio: 420 / 320;
+    z-index: 1;
+  }
+  .web__tablet {
+    inset-inline-start: 70%;
+    inset-block-start: 8%;
+    inline-size: 28%;
+    aspect-ratio: 120 / 160;
+    z-index: 2;
+  }
+  .web__phone {
+    inset-inline-start: 85%;
+    inset-block-start: 52%;
+    inline-size: 13%;
+    aspect-ratio: 70 / 140;
+    z-index: 3;
+  }
+  .web__gauges {
+    inset-inline-start: 1%;
+    inset-block-start: 69%;
+    inline-size: 58%;
+    aspect-ratio: 3.1 / 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 1.6cqi;
+    z-index: 2;
+  }
+  .web__gauges > svg {
+    border-radius: 0;
+    overflow: visible;
+  }
+  .web__code {
+    inset-inline-start: 62%;
+    inset-block-start: 71%;
+    inline-size: 18%;
+    aspect-ratio: 68 / 40;
+    z-index: 2;
+  }
+
+  /* ---------- Trazos del SVG ---------- */
+  .s-bar2 {
+    fill: var(--pc-surface-alt);
+  }
+  .s-dot {
+    fill: var(--pc-border-strong);
+    opacity: 0.5;
+  }
+  .s-field,
+  .s-card {
+    fill: var(--pc-surface-alt);
+    stroke: var(--pc-border);
+    stroke-width: 1;
+  }
+  .s-url {
+    fill: var(--pc-fg-muted);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .s-cover {
+    fill: var(--pc-surface-alt);
+    transform-box: fill-box;
+    transform-origin: right center;
+    transform: scaleX(0);
+  }
+  .s-caret {
+    fill: var(--pc-accent);
+    opacity: 0;
+  }
+  .s-bar {
+    fill: var(--pc-border-strong);
+    opacity: 0.4;
+  }
+  .s-bar.s-soft {
+    opacity: 0.25;
+  }
+  .s-grad {
+    fill: url(#web-g);
+  }
+  .s-acc {
+    fill: var(--pc-accent);
+  }
+  .s-pri {
+    fill: var(--pc-primary);
+  }
+  .s-onp {
+    fill: var(--pc-on-primary);
+  }
+  .s-onp--soft {
+    opacity: 0.16;
+  }
+  .s-onp--mid {
+    opacity: 0.6;
+  }
+  .s-blk,
+  .s-cta,
+  .s-toast {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .s-click {
+    fill: none;
+    stroke: var(--pc-on-primary);
+    stroke-width: 2;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .s-toast-bg {
+    fill: var(--pc-surface);
+    stroke: var(--pc-accent);
+    stroke-width: 1.2;
+  }
+  .s-tick {
+    fill: none;
+    stroke: var(--pc-on-accent);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .s-cursor {
+    fill: var(--pc-fg);
+    stroke: var(--pc-surface);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    transform: translate(62px, 148px);
+  }
+  .s-screen {
+    fill: var(--pc-surface);
+    stroke: var(--pc-border);
+    stroke-width: 1;
+  }
+  .s-track {
+    fill: none;
+    stroke: var(--pc-border);
+    stroke-width: 6;
+  }
+  .s-ring {
+    fill: none;
+    stroke: url(#web-g);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    transform: rotate(-90deg);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .s-gcheck {
+    fill: none;
+    stroke: var(--pc-primary);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+  }
+  .s-code {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .s-code--pri {
+    stroke: var(--pc-primary);
+  }
+  .s-code--acc {
+    stroke: var(--pc-accent);
+  }
+
+  /* ---------- Animación (bucle de 11 s) ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .web__browser {
+      animation: web-float 8s ease-in-out infinite;
+    }
+    .web__gauges {
+      animation: web-float 7s ease-in-out -3s infinite;
+    }
+    .web__code {
+      animation: web-float 5.5s ease-in-out -1s infinite;
+    }
+    .web__bokeh {
+      animation: web-float 9s ease-in-out -2s infinite;
+    }
+    .web__tablet {
+      animation:
+        web-tab 11s ease-out infinite,
+        web-bob 7s ease-in-out -1s infinite;
+    }
+    .web__phone {
+      animation:
+        web-phone 11s ease-out infinite,
+        web-bob 6s ease-in-out -3s infinite;
+    }
+
+    /* Barra de direcciones: escribe el dominio genérico. */
+    .s-cover {
+      transform: none;
+      animation: web-type 11s steps(10, end) infinite;
+    }
+    .s-caret {
+      animation: web-caret 11s steps(10, end) infinite;
+    }
+
+    /* La página se arma por bloques y se vacía al final del bucle. */
+    .s-b1 {
+      animation: web-b1 11s ease-out infinite;
+    }
+    .s-b2 {
+      animation: web-b2 11s ease-out infinite;
+    }
+    .s-b3 {
+      animation: web-b3 11s ease-out infinite;
+    }
+    .s-b4 {
+      animation: web-b4 11s ease-out infinite;
+    }
+    .s-b5 {
+      animation: web-b5 11s ease-out infinite;
+    }
+    .s-b6 {
+      animation: web-b6 11s ease-out infinite;
+    }
+    .s-cursor {
+      animation: web-cursor 11s ease-in-out infinite;
+    }
+    .s-cta {
+      animation: web-cta 11s ease-in-out infinite;
+    }
+    .s-click {
+      animation: web-click 11s ease-out infinite;
+    }
+    .s-toast {
+      animation: web-toast 11s ease-out infinite;
+    }
+    .s-g1 {
+      animation: web-g1 11s ease-in-out infinite;
+    }
+    .s-g2 {
+      animation: web-g2 11s ease-in-out infinite;
+    }
+    .s-g3 {
+      animation: web-g3 11s ease-in-out infinite;
+    }
+
+    .web[data-paused] :is(*, *::before, *::after) {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes web-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -1.4cqi;
+    }
+  }
+  @keyframes web-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-1.4cqi);
+    }
+  }
+  @keyframes web-type {
+    0%,
+    2% {
+      transform: scaleX(1);
+    }
+    14%,
+    92% {
+      transform: scaleX(0);
+    }
+    93%,
+    100% {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes web-caret {
+    0%,
+    2% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    14% {
+      transform: translateX(58px);
+      opacity: 1;
+    }
+    16%,
+    100% {
+      transform: translateX(58px);
+      opacity: 0;
+    }
+  }
+  @keyframes web-b1 {
+    0%,
+    14% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    18%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes web-b2 {
+    0%,
+    20% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    25%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes web-b3 {
+    0%,
+    28% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    33%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes web-b4 {
+    0%,
+    33% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    38%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes web-b5 {
+    0%,
+    38% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    43%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes web-b6 {
+    0%,
+    44% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    49%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes web-cursor {
+    0%,
+    40% {
+      opacity: 0;
+      transform: translate(330px, 300px);
+    }
+    44% {
+      opacity: 1;
+      transform: translate(330px, 250px);
+    }
+    56%,
+    57% {
+      opacity: 1;
+      transform: translate(62px, 148px) scale(1);
+    }
+    58.5% {
+      transform: translate(62px, 148px) scale(0.85);
+    }
+    60%,
+    63% {
+      transform: translate(62px, 148px) scale(1);
+    }
+    70%,
+    88% {
+      opacity: 1;
+      transform: translate(300px, 214px);
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: translate(300px, 214px);
+    }
+  }
+  @keyframes web-cta {
+    0%,
+    57%,
+    62%,
+    100% {
+      transform: scale(1);
+    }
+    59% {
+      transform: scale(0.93);
+    }
+  }
+  @keyframes web-click {
+    0%,
+    57% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    58.5% {
+      opacity: 0.8;
+      transform: scale(0.3);
+    }
+    69%,
+    100% {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+  }
+  @keyframes web-toast {
+    0%,
+    60% {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    64%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes web-tab {
+    0%,
+    48% {
+      opacity: 0;
+      translate: 10cqi 0;
+    }
+    57%,
+    88% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      translate: 0 0;
+    }
+  }
+  @keyframes web-phone {
+    0%,
+    53% {
+      opacity: 0;
+      translate: 6cqi 5cqi;
+    }
+    62%,
+    88% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    93%,
+    100% {
+      opacity: 0;
+      translate: 0 0;
+    }
+  }
+  @keyframes web-g1 {
+    0%,
+    64% {
+      stroke-dashoffset: 100;
+    }
+    74%,
+    90% {
+      stroke-dashoffset: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 100;
+    }
+  }
+  @keyframes web-g2 {
+    0%,
+    70% {
+      stroke-dashoffset: 100;
+    }
+    80%,
+    90% {
+      stroke-dashoffset: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 100;
+    }
+  }
+  @keyframes web-g3 {
+    0%,
+    76% {
+      stroke-dashoffset: 100;
+    }
+    86%,
+    90% {
+      stroke-dashoffset: 0;
+    }
+    95%,
+    100% {
+      stroke-dashoffset: 100;
+    }
+  }
+
+  /* ---------- Pantallas estrechas ---------- */
+  @container (max-width: 26rem) {
+    .web__code,
+    .web__bokeh--b {
+      display: none;
+    }
+  }
+
+  /* ---------- Colores forzados ---------- */
+  @media (forced-colors: active) {
+    .web__grid,
+    .web__glow,
+    .web__bokeh {
+      display: none;
+    }
+    .web__panel {
+      border-color: CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+    .s-grad {
+      fill: Canvas;
+      stroke: CanvasText;
+      stroke-width: 1.5;
+    }
+    .s-acc,
+    .s-pri,
+    .s-onp,
+    .s-caret,
+    .s-cursor {
+      fill: CanvasText;
+    }
+    .s-ring,
+    .s-gcheck,
+    .s-code,
+    .s-click,
+    .s-tick,
+    .s-track {
+      stroke: CanvasText;
+    }
+    .s-cover,
+    .s-toast-bg {
+      fill: Canvas;
+    }
+    .s-url {
+      fill: CanvasText;
+    }
+  }
+</style>

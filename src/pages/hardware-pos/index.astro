@@ -1,0 +1,72 @@
+---
+/**
+ * Catálogo_Hardware: Productos_Hardware y Combo_POS publicados en una sola
+ * cuadrícula alineada y sin filtros. Con 5 elementos (impresora, cajón, lector,
+ * equipo punto de venta y combo completo) la cuadrícula queda equilibrada:
+ * 3 columnas en pantallas anchas (3 + equipo + combo de 2 columnas), 2 en
+ * tableta (el combo ocupa el ancho completo de la última fila) y 1 en móvil.
+ *
+ * Las tarjetas son todas del mismo alto (`ProductCard` ocupa el 100 % de su
+ * celda) y conservan el `view-transition-name` de la imagen que usa la ficha.
+ * El combo se distingue con la insignia "Combo completo" de `ProductCard`.
+ *
+ * Requisitos: 6.1, 6.2, 8.3, 8.4, 8.5
+ */
+import PageLayout from '../../layouts/PageLayout.astro';
+import ProductCard from '../../components/sections/ProductCard.astro';
+import { assertContentIntegrity } from '../../lib/content-loader';
+import { categoryLabel } from '../../lib/catalog-ui';
+
+const { hardware, combos } = await assertContentIntegrity();
+// Orden de presentación: impresora, cajón, lector y equipo punto de venta.
+const ORDEN = ['impresora', 'cajon', 'lector', 'terminal'];
+const rank = (categoria: string) => {
+  const i = ORDEN.indexOf(categoria);
+  return i === -1 ? ORDEN.length : i;
+};
+const productos = hardware.map((e) => e.data).sort((a, b) => rank(a.categoria) - rank(b.categoria));
+// Los combos publicados van al final, en la misma cuadrícula.
+const items = [
+  ...productos.map((data) => ({ tipo: 'producto' as const, data })),
+  ...combos.map((e) => ({ tipo: 'combo' as const, data: e.data })),
+];
+// Contenido del puesto completo, mostrado en la tarjeta destacada del combo.
+const INCLUYE = [
+  'Impresora térmica de 80 mm',
+  'Cajón monedero 5 puestos',
+  'Monitor táctil',
+  'CPU',
+  'Lector de código de barras',
+];
+---
+
+<PageLayout
+  title="Equipos POS para tu punto de venta | PuntoCloud"
+  description="Impresora térmica, cajón monedero, lector de código de barras y equipo punto de venta con precios en pesos colombianos. Cotiza por WhatsApp."
+  encabezado="Equipos POS"
+  subtitulo="Equipos listos para instalar, con soporte en Colombia."
+  migas={{ '/hardware-pos': 'Equipos POS' }}
+  whatsappContexto={{ tipo: 'linea', linea: 'hardware-pos' }}
+>
+  <ul class="mx-auto grid max-w-7xl list-none grid-cols-1 items-stretch gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    {
+      items.map(({ tipo, data }) => (
+        <li class:list={['min-w-0', tipo === 'combo' && 'sm:col-span-2']}>
+          <ProductCard
+            id={data.id}
+            tipo={tipo}
+            nombre={data.nombre}
+            categoria={categoryLabel(data.categoria)}
+            precio={data.precio}
+            ivaIncluido={data.ivaIncluido}
+            imagen={data.imagenes[0]!}
+            href={`/hardware-pos/${data.id}`}
+            nivel={2}
+            destacada={tipo === 'combo'}
+            incluye={tipo === 'combo' ? INCLUYE : undefined}
+          />
+        </li>
+      ))
+    }
+  </ul>
+</PageLayout>

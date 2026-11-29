@@ -1,0 +1,31 @@
+# Dependencias
+node_modules/
+
+# Salida de compilación
+dist/
+
+# Tipos y caché generados por Astro
+.astro/
+
+# Estado local de Wrangler / Cloudflare
+.wrangler/
+
+# Secretos locales (nunca se versionan)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Registros y archivos del sistema
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+
+# Resultados de pruebas
+coverage/
+test-results/
+playwright-report/
+.lighthouseci/

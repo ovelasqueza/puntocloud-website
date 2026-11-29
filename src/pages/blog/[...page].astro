@@ -1,0 +1,66 @@
+---
+/**
+ * Listado general del blog (Req. 17.1, 17.2, 17.5).
+ * Página 1 en `/blog`; página N en `/blog/N` (solo segmentos numéricos, sin
+ * conflicto con los Articulos `/blog/<slug>`). 12 Articulos por página, en
+ * orden de fecha descendente.
+ */
+import type { GetStaticPaths } from 'astro';
+import { features } from '../../config/site';
+import PageLayout from '../../layouts/PageLayout.astro';
+import BlogListing from '../../components/sections/BlogListing.astro';
+import { assertContentIntegrity } from '../../lib/content-loader';
+import { ARTICLES_PER_PAGE, groupByCategory, sortArticles } from '../../lib/blog';
+import {
+  blogCategoryName,
+  blogCategoryPageUrl,
+  blogIndexMeta,
+  blogPageUrl,
+} from '../../lib/blog-listing';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  // Blog oculto (features.blog = false en src/config/site.ts): no se genera ninguna página.
+  if (!features.blog) return [];
+  const { blog } = await assertContentIntegrity();
+  return paginate(sortArticles(blog), { pageSize: ARTICLES_PER_PAGE });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const { blog } = await assertContentIntegrity();
+
+const grupos = groupByCategory(sortArticles(blog));
+const categorias = [...grupos.keys()]
+  .sort((a, b) => blogCategoryName(a).localeCompare(blogCategoryName(b), 'es'))
+  .map((id) => ({ id, nombre: blogCategoryName(id), href: blogCategoryPageUrl(id, 1) }));
+const etiquetas = Object.fromEntries(categorias.map((c) => [c.id, c.nombre]));
+
+const n = page.currentPage;
+const meta = blogIndexMeta(n, page.lastPage);
+const migas = { '/blog': 'Blog', [blogPageUrl(n)]: n > 1 ? `Página ${n}` : 'Blog' };
+const abs = (url: string) => new URL(url, Astro.site ?? Astro.url).href;
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  path={blogPageUrl(n)}
+  encabezado="Blog de PuntoCloud"
+  subtitulo="Guías prácticas para vender mejor, controlar tu negocio y aprovechar la tecnología."
+  migas={migas}
+  whatsappContexto={{ tipo: 'general' }}
+>
+  <Fragment slot="head">
+    {page.url.prev && <link rel="prev" href={abs(page.url.prev)} />}
+    {page.url.next && <link rel="next" href={abs(page.url.next)} />}
+  </Fragment>
+  <BlogListing
+    articulos={page.data}
+    etiquetas={etiquetas}
+    categorias={categorias}
+    paginaActual={n}
+    ultimaPagina={page.lastPage}
+    prevUrl={page.url.prev}
+    nextUrl={page.url.next}
+    urlPagina={blogPageUrl}
+  />
+</PageLayout>

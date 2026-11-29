@@ -1,0 +1,29 @@
+name: CI
+
+# Verificación en cada PR y en cada push a main: tipos, pruebas y compilación
+# (que valida contenido y metadatos). No requiere secretos ni despliega nada:
+# la publicación la hace Cloudflare Workers Builds (ver README.md).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          # Producción solo en main; en PR la salida queda con noindex.
+          PUBLIC_SITE_HOST: ${{ github.ref == 'refs/heads/main' && 'puntocloud.com.co' || '' }}

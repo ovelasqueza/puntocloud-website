@@ -1,0 +1,47 @@
+---
+/**
+ * PageLayout: envoltorio de BaseLayout para paginas de contenido.
+ * Coloca las migas de pan (solo con profundidad >= 2), un area opcional de
+ * titulo H1 y un contenedor con ancho configurable.
+ */
+import BaseLayout, { type Props as BaseProps } from './BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import type { BreadcrumbTitles } from '../lib/navigation';
+
+export interface Props extends BaseProps {
+  /** H1 visible; si se omite, la pagina define su propio H1 en el slot. */
+  encabezado?: string;
+  /** Texto de apoyo bajo el H1. */
+  subtitulo?: string;
+  /** Titulos de las migas de pan por ruta. */
+  migas?: BreadcrumbTitles;
+  /** Ancho del contenedor. */
+  ancho?: 'estrecho' | 'normal' | 'completo';
+}
+
+const { encabezado, subtitulo, migas, ancho = 'normal', ...base } = Astro.props;
+const path = base.path ?? Astro.url.pathname;
+
+const widthClass = {
+  estrecho: 'max-w-3xl',
+  normal: 'max-w-6xl',
+  completo: 'max-w-none',
+}[ancho];
+---
+
+<BaseLayout {...base} path={path}>
+  <slot name="jsonld" slot="jsonld" />
+  <slot name="head" slot="head" />
+  <div class={`mx-auto w-full px-4 py-8 sm:px-6 ${widthClass}`}>
+    <Breadcrumbs path={path} titulos={migas} />
+    {
+      encabezado && (
+        <header class="pc-heading pc-heading--page">
+          <h1>{encabezado}</h1>
+          {subtitulo && <p class="pc-heading__sub">{subtitulo}</p>}
+        </header>
+      )
+    }
+    <slot />
+  </div>
+</BaseLayout>

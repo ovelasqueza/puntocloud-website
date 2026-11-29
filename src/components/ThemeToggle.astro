@@ -1,0 +1,116 @@
+---
+/**
+ * ThemeToggle (Sistema_Temas, Req. 21.3, 21.4).
+ *
+ * Selector de dos estados con el modo CLARO por defecto (también para quien
+ * tiene el sistema operativo en oscuro): sin valor guardado, `<meta
+ * name="color-scheme" content="light">`. Al pulsarlo se pasa a oscuro y se
+ * guarda `dark` en `localStorage` (clave `THEME_STORAGE_KEY` de
+ * `src/lib/theme.ts`); al pulsarlo de nuevo se borra el valor y vuelve el claro.
+ *
+ * El botón contiene las dos opciones (icono + texto de acción para lectores de
+ * pantalla) y el CSS oculta la inactiva según el `<meta>`, de modo que el
+ * nombre accesible siempre describe la acción disponible sin depender de
+ * JavaScript.
+ *
+ * Requisito para BaseLayout (tarea 8.10): `<meta name="color-scheme"
+ * content="light">` seguido inmediatamente del script en línea
+ * `THEME_INIT_SCRIPT` de `src/lib/theme.ts`.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={[
+    'theme-toggle touch-target cursor-pointer rounded-full border border-transparent text-fg',
+    'hover:border-border-strong hover:bg-surface-alt',
+    className,
+  ]}
+  data-theme-toggle
+>
+  <span class="to-dark">
+    <!-- Modo claro visible: icono de sol; la acción disponible es pasar a oscuro. -->
+    <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+    </svg>
+    <span class="sr-only">Cambiar a modo oscuro</span>
+  </span>
+  <span class="to-light">
+    <!-- Modo oscuro visible: icono de luna; la acción disponible es pasar a claro. -->
+    <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+    <span class="sr-only">Cambiar a modo claro</span>
+  </span>
+</button>
+
+<script>
+  import '../scripts/theme-toggle';
+</script>
+
+<style>
+  /*
+   * Los dos iconos se apilan en la misma celda y se alternan con un giro y un
+   * fundido (solo `opacity`, `rotate` y `scale`). El icono inactivo queda con
+   * `visibility: hidden`, que además lo retira del árbol de accesibilidad: el
+   * nombre accesible siempre describe la acción disponible. Con movimiento
+   * reducido el cambio es instantáneo.
+   */
+  .theme-toggle {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .to-dark,
+  .to-light {
+    grid-area: 1 / 1;
+    display: inline-flex;
+  }
+
+  .to-light {
+    visibility: hidden;
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.5;
+  }
+
+  /* Modo claro por defecto: la acción disponible es pasar a oscuro. */
+  /* Modo oscuro fijado con el `<meta>`: la acción disponible es volver a claro. */
+  :global(:root:has(> head > meta[name="color-scheme"][content="dark"])) .to-dark {
+    visibility: hidden;
+    opacity: 0;
+    rotate: 90deg;
+    scale: 0.5;
+  }
+
+  :global(:root:has(> head > meta[name="color-scheme"][content="dark"])) .to-light {
+    visibility: visible;
+    opacity: 1;
+    rotate: 0deg;
+    scale: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .to-dark,
+    .to-light {
+      transition:
+        opacity 0.25s ease-out,
+        rotate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+        scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+        visibility 0.25s;
+    }
+  }
+
+  /* Sin JavaScript el botón no puede actuar: se oculta y el sitio queda en modo claro. */
+  @media (scripting: none) {
+    .theme-toggle {
+      display: none;
+    }
+  }
+</style>

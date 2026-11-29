@@ -1,0 +1,75 @@
+---
+/**
+ * Listado del blog por categoría (Req. 17.2, 17.5): una página por cada
+ * categoría con Articulos publicados, paginada de a 12.
+ * `/blog/categoria/<categoria>` y `/blog/categoria/<categoria>/N`.
+ */
+import type { GetStaticPaths } from 'astro';
+import { features } from '../../../../config/site';
+import PageLayout from '../../../../layouts/PageLayout.astro';
+import BlogListing from '../../../../components/sections/BlogListing.astro';
+import { assertContentIntegrity } from '../../../../lib/content-loader';
+import { ARTICLES_PER_PAGE, groupByCategory, sortArticles } from '../../../../lib/blog';
+import {
+  blogCategoryMeta,
+  blogCategoryName,
+  blogCategoryPageUrl,
+} from '../../../../lib/blog-listing';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  // Blog oculto (features.blog = false en src/config/site.ts): no se genera ninguna página.
+  if (!features.blog) return [];
+  const { blog } = await assertContentIntegrity();
+  const grupos = groupByCategory(sortArticles(blog));
+  return [...grupos].flatMap(([categoria, articulos]) =>
+    paginate(articulos, { pageSize: ARTICLES_PER_PAGE, params: { categoria } }),
+  );
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const categoria = Astro.params.categoria!;
+const { blog } = await assertContentIntegrity();
+
+const grupos = groupByCategory(sortArticles(blog));
+const categorias = [...grupos.keys()]
+  .sort((a, b) => blogCategoryName(a).localeCompare(blogCategoryName(b), 'es'))
+  .map((id) => ({ id, nombre: blogCategoryName(id), href: blogCategoryPageUrl(id, 1) }));
+const etiquetas = Object.fromEntries(categorias.map((c) => [c.id, c.nombre]));
+
+const nombre = blogCategoryName(categoria);
+const n = page.currentPage;
+const meta = blogCategoryMeta(categoria, n, page.lastPage);
+const urlPagina = (p: number) => blogCategoryPageUrl(categoria, p);
+const migas = {
+  '/blog': 'Blog',
+  [`/blog/categoria/${categoria}`]: nombre,
+  ...(n > 1 ? { [urlPagina(n)]: `Página ${n}` } : {}),
+};
+const abs = (url: string) => new URL(url, Astro.site ?? Astro.url).href;
+---
+
+<PageLayout
+  title={meta.title}
+  description={meta.description}
+  path={urlPagina(n)}
+  encabezado={`Blog: ${nombre}`}
+  subtitulo={`Artículos y guías sobre ${nombre} para negocios en Colombia.`}
+  migas={migas}
+  whatsappContexto={{ tipo: 'general' }}
+>
+  <Fragment slot="head">
+    {page.url.prev && <link rel="prev" href={abs(page.url.prev)} />}
+    {page.url.next && <link rel="next" href={abs(page.url.next)} />}
+  </Fragment>
+  <BlogListing
+    articulos={page.data}
+    etiquetas={etiquetas}
+    categorias={categorias}
+    categoriaActiva={categoria}
+    paginaActual={n}
+    ultimaPagina={page.lastPage}
+    prevUrl={page.url.prev}
+    nextUrl={page.url.next}
+    urlPagina={urlPagina}
+  />
+</PageLayout>

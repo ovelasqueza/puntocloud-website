@@ -1,0 +1,226 @@
+---
+/**
+ * ServiceCard — tarjeta de una línea de negocio (Req. 2.2, 2.3, 22.4).
+ *
+ * Estructura (guía `card` de modern-web-guidance): `<article>` con las
+ * regiones hijas directas en orden de lectura: icono (media), encabezado con
+ * el enlace principal, descripción y pie. El enlace va dentro del encabezado y
+ * se extiende a toda la tarjeta con `::after` (patrón "stretched link"), de
+ * modo que activar la tarjeta navega a la Página_Comercial (Req. 2.3) y el
+ * lector de pantalla oye un único enlace con el nombre del servicio.
+ *
+ * Adaptación: el contenedor `.service-card-host` es el contenedor de tamaño
+ * (`container-type: inline-size`); la tarjeta se organiza en columna cuando
+ * hay poco espacio y coloca el icono al lado cuando el contenedor es ancho,
+ * sin depender del ancho del viewport.
+ *
+ * Animación: la tarjeta lleva `data-animate="fade-up"`. Es solo un gancho para
+ * el Motor_Animaciones; sin JavaScript la tarjeta es visible (Req. 19.4).
+ *
+ * El encabezado usa el nivel `nivel` (3 por defecto) para no saltar niveles
+ * bajo un `<h2>` de sección (Req. 14.7).
+ */
+export type ServiceIcon = 'software-pos' | 'hardware-pos' | 'desarrollo-web' | 'soluciones-ia';
+
+export interface Props {
+  nombre: string;
+  descripcion: string;
+  /** Ruta de la Página_Comercial. */
+  href: string;
+  /** Icono predefinido; para uno propio use el slot `icono`. */
+  icono?: ServiceIcon;
+  /** Texto visible del pie ("Conocer más"). Se oculta con `null`. */
+  etiquetaEnlace?: string | null;
+  nivel?: 2 | 3 | 4;
+  class?: string;
+}
+
+const { nombre, descripcion, href, icono, etiquetaEnlace = 'Conocer más', nivel = 3, class: className } = Astro.props;
+const Heading = `h${nivel}` as 'h3';
+
+const ICONS: Record<ServiceIcon, string[]> = {
+  'software-pos': [
+    'M4 4h16v6H4z',
+    'M6 10v10h12V10',
+    'M9 14h6',
+    'M9 17h3',
+  ],
+  'hardware-pos': ['M7 8V3h10v5', 'M5 8h14a2 2 0 0 1 2 2v6h-4', 'M7 16H3v-6a2 2 0 0 1 2-2', 'M7 14h10v7H7z'],
+  'desarrollo-web': ['M3 5h18v14H3z', 'M3 9h18', 'M7 13l-2 2 2 2', 'M17 13l2 2-2 2', 'M13 12l-2 6'],
+  'soluciones-ia': [
+    'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z',
+    'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
+  ],
+};
+const paths = icono ? ICONS[icono] : undefined;
+---
+
+<div class:list={['service-card-host', className]}>
+  <article class="service-card" data-animate="fade-up" data-service={icono}>
+    {
+      paths ? (
+        <svg class="service-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          {paths.map((d) => <path d={d} />)}
+        </svg>
+      ) : (
+        <span class="service-card__icon" aria-hidden="true"><slot name="icono" /></span>
+      )
+    }
+    <Heading class="service-card__title">
+      <a class="service-card-link" href={href}>{nombre}</a>
+    </Heading>
+    <p class="service-card__text">{descripcion}</p>
+    {
+      etiquetaEnlace !== null && (
+        <footer class="service-card__footer" aria-hidden="true">
+          <span>{etiquetaEnlace}</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            <path d="M5 12h14" /><path d="m13 6 6 6-6 6" />
+          </svg>
+        </footer>
+      )
+    }
+  </article>
+</div>
+
+<style>
+  .service-card-host {
+    container-type: inline-size;
+    container-name: service-card;
+    block-size: 100%;
+  }
+
+  .service-card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    /* Icono y título a su altura natural; la descripción absorbe el espacio
+       sobrante y empuja el pie al borde inferior (misma línea base en todas). */
+    grid-template-rows: auto auto 1fr;
+    align-content: start;
+    gap: 0.75rem;
+    block-size: 100%;
+    padding: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 1.25rem;
+    /* Relleno con tinte azul/cian y borde degradado (capa inferior, visible solo en el borde). */
+    background:
+      var(--pc-grad-tint) padding-box,
+      var(--pc-grad-edge) border-box;
+    background-color: var(--pc-surface);
+    overflow: clip;
+    transition:
+      translate 200ms ease-out,
+      box-shadow 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+
+  /* Halo de color: decorativo, no transporta información. */
+  .service-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(60% 80% at 0% 0%, color-mix(in srgb, var(--pc-primary) var(--pc-glow-mid), transparent), transparent 70%),
+      radial-gradient(50% 70% at 100% 100%, color-mix(in srgb, var(--pc-accent) var(--pc-glow-soft), transparent), transparent 70%);
+    opacity: 0.9;
+  }
+
+  .service-card__icon {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    padding: 0.8rem;
+    border-radius: 1rem;
+    color: var(--pc-on-primary);
+    background: var(--pc-grad-brand);
+    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+
+  .service-card__title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .service-card-link {
+    color: var(--pc-fg);
+    text-decoration: none;
+  }
+
+  /* Enlace extendido: toda la tarjeta es el área de activación. */
+  .service-card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  /* El foco se dibuja en la tarjeta, no en el recuadro del enlace. */
+  .service-card-link:focus-visible {
+    outline: none;
+  }
+  .service-card:has(.service-card-link:focus-visible) {
+    outline: var(--pc-focus-width) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset);
+  }
+
+  .service-card__text {
+    margin: 0;
+    color: var(--pc-fg-muted);
+    font-weight: 500;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  .service-card__footer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    align-self: end;
+    justify-self: start;
+    padding-block-start: 0.25rem;
+    color: var(--pc-primary);
+    font-weight: 700;
+  }
+
+  .service-card:has(.service-card-link:hover) {
+    border-color: var(--pc-primary);
+    box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--pc-primary) 55%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .service-card:has(.service-card-link:hover) {
+      translate: 0 -4px;
+    }
+  }
+
+  /* Contenedor ancho: icono a la izquierda, resto a la derecha. */
+  @container service-card (min-width: 30rem) {
+    .service-card:has(> .service-card__icon) {
+      grid-template-columns: auto 1fr;
+      column-gap: 1.25rem;
+    }
+    .service-card:has(> .service-card__icon) > .service-card__icon {
+      grid-row: 1 / span 3;
+    }
+    .service-card:has(> .service-card__icon) > :not(.service-card__icon) {
+      grid-column: 2;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .service-card {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+    .service-card__icon {
+      forced-color-adjust: none;
+      color: ButtonText;
+      background: ButtonFace;
+      border: 1px solid ButtonText;
+    }
+  }
+</style>

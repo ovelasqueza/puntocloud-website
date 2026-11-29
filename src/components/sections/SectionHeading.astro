@@ -1,0 +1,38 @@
+---
+/**
+ * SectionHeading — encabezado de sección simétrico y reutilizable.
+ *
+ * Centrado: rótulo opcional (`eyebrow`), título, barra de acento azul → cian
+ * centrada bajo el título y subtítulo opcional de hasta 60 caracteres de ancho.
+ * Los estilos viven en `global.css` (`.pc-heading`), junto con los tokens
+ * `--pc-section-pad` y `--pc-section-gap` que dan a todas las secciones el
+ * mismo espacio sobre y bajo el título.
+ *
+ * - El contenido del slot es el título; admite `<span class="pc-mark">`.
+ * - `nivel` fija el nivel del encabezado (por defecto `h2`): no se salta niveles.
+ * - `id` se asigna al encabezado para `aria-labelledby` de la sección.
+ * - `data-animate="fade-up"` va en el contenedor (se desactiva con `animate={false}`).
+ */
+export interface Props {
+  /** Identificador del encabezado (para `aria-labelledby`). */
+  id?: string;
+  /** Nivel del encabezado. */
+  nivel?: 2 | 3;
+  /** Rótulo corto sobre el título. */
+  eyebrow?: string;
+  /** Texto de apoyo bajo el título. */
+  subtitulo?: string;
+  /** Anima la entrada con `fade-up`. */
+  animate?: boolean;
+  class?: string;
+}
+
+const { id, nivel = 2, eyebrow, subtitulo, animate = true, class: className } = Astro.props;
+const Heading = `h${nivel}` as 'h2';
+---
+
+<header class:list={['pc-heading', className]} data-animate={animate ? 'fade-up' : undefined}>
+  {eyebrow && <p class="pc-heading__eyebrow">{eyebrow}</p>}
+  <Heading id={id}><slot /></Heading>
+  {subtitulo && <p class="pc-heading__sub">{subtitulo}</p>}
+</header>
