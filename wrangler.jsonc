@@ -23,12 +23,11 @@
 
   // KV para el límite de tasa del Servicio_Leads: contador `rl:lead:<ip>` con
   // TTL de 600 s (más de 5 envíos por IP en 10 minutos → HTTP 429).
-  // TODO(despliegue): crear el namespace con `npx wrangler kv namespace create
-  // LEADS_RATE_LIMIT_KV` y añadir aquí su `id` (ver README.md). Sin `id`,
-  // Wrangler intenta aprovisionar el namespace al desplegar.
+  // `id` del namespace creado con `npx wrangler kv namespace create LEADS_RATE_LIMIT_KV`.
   "kv_namespaces": [
     {
-      "binding": "LEADS_RATE_LIMIT_KV"
+      "binding": "LEADS_RATE_LIMIT_KV",
+      "id": "90531ea4fe6646088898cd9c5ad1b4dc"
     }
   ],
 
