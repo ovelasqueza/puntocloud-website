@@ -31,7 +31,7 @@ import WhatsAppButton from '../components/WhatsAppButton.astro';
 import ConsentBanner from '../components/ConsentBanner.astro';
 import { features } from '../config/site';
 import { THEME_INIT_SCRIPT } from '../lib/theme';
-import { JS_CLASS_SCRIPT } from '../lib/animation-presets';
+import { HERO_DONE_SCRIPT, HERO_VT_SCRIPT, JS_CLASS_SCRIPT } from '../lib/animation-presets';
 import {
   buildMeta,
   buildMetaTags,
@@ -88,9 +88,10 @@ const hideFromIndex = shouldNoindex({ host, noindex: meta.noindex });
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <script is:inline set:html={THEME_INIT_SCRIPT} />
-    <!-- `html.js` antes del primer pintado: activa el estado inicial de las
-         animaciones (global.css). Sin JavaScript no se oculta nada. -->
-    <script is:inline set:html={JS_CLASS_SCRIPT} />
+    <!-- `html.js` antes del primer pintado: activa la entrada CSS del hero
+         (hilo compositor), su coordinación con View Transitions (`pagereveal`)
+         y el estado inicial de los reveals (global.css). Sin JS no se oculta nada. -->
+    <script is:inline set:html={JS_CLASS_SCRIPT + ';' + HERO_VT_SCRIPT + ';' + HERO_DONE_SCRIPT} />
     <title>{meta.title}</title>
     <link rel="canonical" href={meta.canonical} />
     {hideFromIndex && <meta name="robots" content="noindex" />}

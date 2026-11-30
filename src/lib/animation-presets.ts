@@ -46,6 +46,34 @@ export const REDUCED_MAX_SECONDS = 0.2;
 export const FALLBACK_REVEAL_MS = 2500;
 /** Script en línea del `<head>`: marca `html.js` antes del primer pintado. */
 export const JS_CLASS_SCRIPT = 'document.documentElement.classList.add("js")';
+/**
+ * Clase de `<html>` que el motor añade al terminar la entrada del hero. Hasta
+ * entonces las animaciones decorativas en bucle de las ilustraciones del hero
+ * están en pausa (`global.css`): compiten con la entrada por el hilo principal.
+ */
+export const HERO_DONE_CLASS = 'pc-hero-done';
+/**
+ * Clase de `<html>` activa únicamente mientras corre una View Transition de
+ * documento cruzado (`pagereveal` → `viewTransition.finished`). Mantiene la
+ * entrada CSS del hero en su estado inicial hasta que termina el fundido de
+ * página para evitar congelamientos por re-rasterización de la instantánea.
+ */
+export const VT_CLASS = 'pc-vt';
+/** Evento de `window` emitido al finalizar la View Transition activa. */
+export const VT_END_EVENT = 'pc:vt-end';
+/**
+ * Red de seguridad: si el motor no marca el fin de la entrada (GSAP no carga),
+ * `HERO_DONE_SCRIPT` reanuda las animaciones decorativas pasado este tiempo.
+ */
+export const HERO_DONE_FALLBACK_MS = 4000;
+/**
+ * Script en línea del `<head>`: coordina la entrada del hero con las View
+ * Transitions de documento cruzado (`pagereveal`) antes del primer pintado.
+ */
+export const HERO_VT_SCRIPT =
+  `addEventListener("pagereveal",function(e){if(!e.viewTransition)return;var r=document.documentElement;r.classList.add("${VT_CLASS}");var d=function(){r.classList.remove("${VT_CLASS}");dispatchEvent(new Event("${VT_END_EVENT}"))};e.viewTransition.finished.then(d,d)},{once:true})`;
+/** Script en línea del `<head>`: reanuda lo decorativo aunque el motor falle. */
+export const HERO_DONE_SCRIPT = `setTimeout(function(){var r=document.documentElement;r.classList.remove("${VT_CLASS}");r.classList.add("${HERO_DONE_CLASS}")},${HERO_DONE_FALLBACK_MS})`;
 /** Separación entre elementos revelados en el mismo lote. */
 export const STAGGER_SECONDS = 0.08;
 

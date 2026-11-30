@@ -469,25 +469,78 @@
 }
 
 /*
- * Estado inicial de las animaciones (Motor_Animaciones, Req. 19), aplicado ANTES
- * del primer pintado para que no haya parpadeo (visible → oculto → animado).
+ * Animación de entrada del hero (hilo compositor) y estado inicial de reveals
+ * (Motor_Animaciones, Req. 19), aplicados ANTES del primer pintado:
  *
- *  - Solo actúa con `html.js` (clase que añade un script en línea del <head>):
- *    sin JavaScript no se oculta nada (Req. 19.4).
- *  - Solo cubre los ganchos que el motor anima: el hero y los reveals.
- *  - El motor añade `html.pc-anim` en cuanto aplica su propio estado inicial con
- *    GSAP (mismo instante, sin pintado intermedio) y estas reglas dejan de
- *    aplicar. Si GSAP no arranca, la animación `pc-reveal-fallback` revela todo
- *    a los 2,5 s (debe coincidir con FALLBACK_REVEAL_MS).
+ *  - Solo actúan con `html.js` (script en línea del <head>): sin JavaScript no
+ *    se oculta ni anima nada (Req. 19.4).
+ *  - El hero se anima con CSS `@keyframes` (`pc-hero-enter`) usando únicamente
+ *    `opacity` y `transform` (hilo compositor/GPU): aunque el hilo principal
+ *    esté ocupado cargando GSAP u otros módulos, los títulos nunca se congelan.
+ *    Mientras corre una View Transition (`html.pc-vt`), el hero espera en su
+ *    estado inicial y arranca limpio al terminar (`viewTransition.finished`).
+ *    `fill-mode: backwards` libera los estilos al terminar para que el parallax
+ *    y el hover magnético de GSAP funcionen sin interferencias.
+ *  - Los reveals por scroll (`fade-up`, `footer`, `stagger`) parten ocultos por
+ *    CSS hasta que GSAP añade `html.pc-anim`; si GSAP no arranca, la animación
+ *    `pc-reveal-fallback` revela todo a los 2,5 s (coincide con FALLBACK_REVEAL_MS).
  *  - Los valores deben coincidir con `src/lib/animation-presets.ts`.
  *  - Solo opacity y transform: no hay cambios de diseño (sin CLS).
  */
-html.js:not(.pc-anim) :is(
+html.js:not(.pc-hero-done) [data-animate="hero-eyebrow"] {
+  --pc-from: translateY(16px);
+  --pc-dur: 0.6s;
+  --pc-delay: 0s;
+}
+
+html.js:not(.pc-hero-done) [data-animate="hero-title"] {
+  --pc-from: translateY(28px);
+  --pc-dur: 0.8s;
+  --pc-delay: 0.08s;
+}
+
+html.js:not(.pc-hero-done) [data-animate="hero-subtitle"] {
+  --pc-from: translateY(20px);
+  --pc-dur: 0.7s;
+  --pc-delay: 0.2s;
+}
+
+html.js:not(.pc-hero-done) [data-animate="hero-actions"] {
+  --pc-from: translateY(16px);
+  --pc-dur: 0.6s;
+  --pc-delay: 0.32s;
+}
+
+html.js:not(.pc-hero-done) [data-animate="hero-media"] {
+  --pc-from: scale(0.96);
+  --pc-dur: 0.9s;
+  --pc-delay: 0.16s;
+}
+
+html.js.pc-vt:not(.pc-hero-done) :is(
     [data-animate="hero-eyebrow"],
     [data-animate="hero-title"],
     [data-animate="hero-subtitle"],
     [data-animate="hero-actions"],
-    [data-animate="hero-media"],
+    [data-animate="hero-media"]
+  ) {
+  opacity: 0;
+  transform: var(--pc-from, translateY(28px));
+  will-change: transform, opacity;
+}
+
+html.js:not(.pc-hero-done):not(.pc-vt) :is(
+    [data-animate="hero-eyebrow"],
+    [data-animate="hero-title"],
+    [data-animate="hero-subtitle"],
+    [data-animate="hero-actions"],
+    [data-animate="hero-media"]
+  ) {
+  will-change: transform, opacity;
+  animation: pc-hero-enter var(--pc-dur, 0.8s) cubic-bezier(0.215, 0.61, 0.355, 1) var(--pc-delay, 0s) backwards;
+}
+
+html.js:not(.pc-anim) :is(
     [data-animate="fade-up"],
     [data-animate="footer"],
     [data-animate="stagger"] [data-animate-item]
@@ -497,30 +550,50 @@ html.js:not(.pc-anim) :is(
   animation: pc-reveal-fallback 0.2s linear 2.5s both;
 }
 
-html.js:not(.pc-anim) [data-animate="hero-eyebrow"],
-html.js:not(.pc-anim) [data-animate="hero-actions"] {
-  --pc-from: translateY(16px);
-}
-
-html.js:not(.pc-anim) [data-animate="hero-subtitle"] {
-  --pc-from: translateY(20px);
-}
-
-html.js:not(.pc-anim) [data-animate="hero-media"] {
-  --pc-from: scale(0.96);
+/*
+ * Las ilustraciones del hero llevan decenas de animaciones CSS infinitas que
+ * repintan en el hilo principal (stroke-dashoffset, fill, box-shadow...). Si
+ * arrancan junto a la entrada, cada fotograma tarda 50-130 ms (a 4x de CPU) y la
+ * entrada del titular se detiene a ratos. Quedan en pausa (en su primer
+ * fotograma) hasta que el motor marca `html.pc-hero-done` (fin de la entrada, o
+ * red de seguridad del <head>). Sin JS (`html.js` ausente) no se pausa nada.
+ */
+html.js:not(.pc-hero-done) [data-animate="hero-media"] *,
+html.js:not(.pc-hero-done) [data-animate="hero-media"] *::before,
+html.js:not(.pc-hero-done) [data-animate="hero-media"] *::after {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.js:not(.pc-anim) :is(
+  html.js:not(.pc-hero-done) :is(
       [data-animate="hero-eyebrow"],
       [data-animate="hero-title"],
       [data-animate="hero-subtitle"],
       [data-animate="hero-actions"],
-      [data-animate="hero-media"],
+      [data-animate="hero-media"]
+    ) {
+    --pc-from: none;
+    --pc-dur: 0.2s;
+    --pc-delay: 0s;
+    will-change: opacity;
+  }
+
+  html.js:not(.pc-anim) :is(
       [data-animate="fade-up"],
       [data-animate="footer"],
       [data-animate="stagger"] [data-animate-item]
     ) {
+    transform: none;
+  }
+}
+
+@keyframes pc-hero-enter {
+  from {
+    opacity: 0;
+    transform: var(--pc-from, translateY(28px));
+  }
+  to {
+    opacity: 1;
     transform: none;
   }
 }

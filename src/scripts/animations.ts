@@ -1,13 +1,15 @@
 // Motor_Animaciones (Req. 19): GSAP + ScrollTrigger.
 //
 // Principios:
-//  - Sin parpadeo: el estado inicial de lo que se va a animar (opacity 0 + un
-//    pequeño desplazamiento) lo aplica el CSS ANTES del primer pintado, con la
-//    clase `html.js` que añade un script en línea del <head> (ver `global.css`).
-//    GSAP anima desde ese mismo estado (`fromTo`) y al terminar limpia sus
-//    estilos en línea. En cuanto GSAP aplica su propio estado inicial se añade
-//    `html.pc-anim`, que desactiva las reglas CSS en el mismo instante (sin
-//    pintado intermedio), así que nada se ve → se oculta → se anima.
+//  - Entrada del hero sin congelamientos: corre en CSS (`@keyframes pc-hero-enter`
+//    en `global.css`) sobre el hilo compositor (solo `opacity` y `transform`),
+//    coordinada con las View Transitions mediante `pagereveal` (`html.pc-vt`).
+//    Así el hilo principal puede cargar GSAP y el resto de módulos sin frenar
+//    los títulos. Este motor espera a que termine `pc-hero-enter` (`getAnimations`)
+//    para añadir `html.pc-hero-done` y activar reveals, parallax y hover magnético.
+//  - Sin parpadeo en reveals: el estado inicial lo aplica el CSS ANTES del primer
+//    pintado con `html.js:not(.pc-anim)`. En cuanto GSAP aplica sus estados en
+//    línea añade `html.pc-anim` en el mismo instante.
 //  - Contenido visible por defecto (Req. 19.4): sin JS no hay `html.js` y no se
 //    oculta nada; si GSAP no arranca, una animación CSS revela todo a los 2,5 s.
 //  - El motor arranca en cuanto el módulo está listo (no espera a `load` ni a un
@@ -24,9 +26,12 @@
 
 import {
   allowsDecorativeMotion,
+  HERO_DONE_CLASS,
   needsScrollReveal,
   resolvePreset,
   STAGGER_SECONDS,
+  VT_CLASS,
+  VT_END_EVENT,
 } from '../lib/animation-presets';
 
 type Gsap = typeof import('gsap').gsap;
@@ -68,7 +73,7 @@ function setup(gsap: Gsap, ScrollTrigger: ScrollTriggerType): void {
       // Primera carga: el CSS ya ocultó todo lo animable. Reinicios (bfcache o
       // cambio de preferencia): la página es visible y no se repite el hero.
       const fresh = !root.classList.contains(READY_CLASS);
-      const hero: Array<{ el: HTMLElement; p: Preset }> = [];
+      const heroEls: HTMLElement[] = [];
       const reveal: HTMLElement[] = [];
 
       for (const el of all) {
@@ -76,7 +81,7 @@ function setup(gsap: Gsap, ScrollTrigger: ScrollTriggerType): void {
         if (!preset) continue; // valor desconocido: se ignora
 
         if (preset.kind === 'hero') {
-          hero.push({ el, p: preset });
+          heroEls.push(el);
         } else if (preset.kind === 'stagger') {
           for (const item of el.querySelectorAll<HTMLElement>('[data-animate-item]')) reveal.push(item);
         } else {
@@ -84,96 +89,162 @@ function setup(gsap: Gsap, ScrollTrigger: ScrollTriggerType): void {
         }
       }
 
-      // 1) Secuencia de entrada del hero (≤ 1,5 s), desde el estado inicial del CSS.
-      if (fresh && hero.length > 0) {
-        // Estado inicial en línea AHORA, de forma síncrona: un `fromTo` dentro de
-        // una línea de tiempo se dibuja en el siguiente tick de GSAP, y entre
-        // quitar el CSS inicial y ese tick habría un fotograma visible (parpadeo).
-        for (const { el, p } of hero) gsap.set(el, { ...p.from });
-        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        for (const { el, p } of hero) {
-          tl.fromTo(
-            el,
-            { ...p.from },
-            {
-              ...restState(p.from),
-              duration: p.duration,
-              clearProps: 'opacity,transform,willChange',
-            },
-            p.delay,
-          );
-        }
-      }
-
-      // 2) Reveals por scroll. En la primera carga se preparan todos (el CSS los
-      //    ocultó) y los que ya están a la vista se revelan de inmediato; en un
-      //    reinicio solo los que quedan bajo el pliegue.
+      // 1) Reveals por scroll: se preparan todos en la primera carga (el CSS los
+      //    ocultó); en un reinicio solo los que quedan bajo el pliegue.
+      //    (La entrada del hero corre en CSS sobre el hilo compositor; ver `global.css`.)
       const pending = fresh
         ? reveal
         : reveal.filter((el) => needsScrollReveal(el.getBoundingClientRect().top, vh));
-      if (pending.length > 0) {
-        const from = resolvePreset('fade-up', reducedMotion)!;
-        gsap.set(pending, { ...from.from, willChange: reducedMotion ? 'opacity' : 'transform, opacity' });
-        ScrollTrigger.batch(pending, {
-          start: 'top 90%',
-          once: true,
-          onEnter: (batch) => {
-            gsap.to(batch, {
-              ...restState(from.from),
-              duration: from.duration,
-              ease: 'power2.out',
-              stagger: reducedMotion ? 0 : STAGGER_SECONDS,
-              overwrite: 'auto',
-              clearProps: 'opacity,transform,willChange',
-            });
-          },
-        });
-      }
+      const revealFrom = resolvePreset('fade-up', reducedMotion)!;
+      // Solo el estado inicial en línea (barato). Los ScrollTrigger se crean después.
+      if (pending.length > 0) gsap.set(pending, { ...revealFrom.from });
 
-      // GSAP ya aplicó los estados iniciales en línea: el CSS deja de ocultar.
+      // GSAP ya aplicó los estados iniciales en línea de los reveals: el CSS deja de ocultar.
       root.classList.add(READY_CLASS);
 
-      if (!allowsDecorativeMotion(reducedMotion)) return;
-
-      // 3) Parallax suave del hero-media (transform, ligado al scroll).
-      const media = document.querySelector<HTMLElement>('[data-animate="hero-media"]');
-      if (media && ctx.conditions?.wide) {
-        gsap.to(media, {
-          y: -36,
-          ease: 'none',
-          scrollTrigger: { trigger: media, start: 'top top', end: 'bottom top', scrub: 0.6 },
-        });
-      }
-
-      // 4) Hover magnético en los CTA del hero (solo puntero fino).
+      // 3) Trabajo no crítico para la entrada. Crear los ScrollTrigger lee la
+      //    geometría de cada elemento (diseño forzado) y el parallax/hover
+      //    magnético no se ven hasta después: se hace al terminar el hero para no
+      //    bloquear el hilo principal a mitad de la entrada (se veía como una pausa).
       const cleanups: Array<() => void> = [];
-      if (ctx.conditions?.fine) {
-        const targets = document.querySelectorAll<HTMLElement>(
-          '[data-animate="hero-actions"] a, [data-animate="hero-actions"] button',
-        );
-        targets.forEach((t) => {
-          const qx = gsap.quickTo(t, 'x', { duration: 0.4, ease: 'power3.out' });
-          const qy = gsap.quickTo(t, 'y', { duration: 0.4, ease: 'power3.out' });
-          const move = (e: PointerEvent) => {
-            const r = t.getBoundingClientRect();
-            const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
-            const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
-            qx(dx * 8);
-            qy(dy * 8);
-          };
-          const leave = () => {
-            qx(0);
-            qy(0);
-          };
-          t.addEventListener('pointermove', move);
-          t.addEventListener('pointerleave', leave);
-          cleanups.push(() => {
-            t.removeEventListener('pointermove', move);
-            t.removeEventListener('pointerleave', leave);
-          });
+      let alive = true;
+      let started = false;
+      const detachEarly: Array<() => void> = [];
+
+      const startExtras = () => {
+        if (started || !alive) return;
+        started = true;
+        detachEarly.forEach((fn) => fn());
+        ctx.add(() => {
+          if (pending.length > 0) {
+            ScrollTrigger.batch(pending, {
+              start: 'top 90%',
+              once: true,
+              onEnter: (batch) => {
+                gsap.set(batch, { willChange: reducedMotion ? 'opacity' : 'transform, opacity' });
+                gsap.to(batch, {
+                  ...restState(revealFrom.from),
+                  duration: revealFrom.duration,
+                  ease: 'power2.out',
+                  stagger: reducedMotion ? 0 : STAGGER_SECONDS,
+                  overwrite: 'auto',
+                  clearProps: 'opacity,transform,willChange',
+                });
+              },
+            });
+          }
+
+          if (!allowsDecorativeMotion(reducedMotion)) return;
+
+          // Parallax suave del hero-media (transform, ligado al scroll).
+          const media = document.querySelector<HTMLElement>('[data-animate="hero-media"]');
+          if (media && ctx.conditions?.wide) {
+            gsap.to(media, {
+              y: -36,
+              ease: 'none',
+              scrollTrigger: { trigger: media, start: 'top top', end: 'bottom top', scrub: 0.6 },
+            });
+          }
+
+          // Hover magnético en los CTA del hero (solo puntero fino).
+          if (ctx.conditions?.fine) {
+            const targets = document.querySelectorAll<HTMLElement>(
+              '[data-animate="hero-actions"] a, [data-animate="hero-actions"] button',
+            );
+            targets.forEach((t) => {
+              const qx = gsap.quickTo(t, 'x', { duration: 0.4, ease: 'power3.out' });
+              const qy = gsap.quickTo(t, 'y', { duration: 0.4, ease: 'power3.out' });
+              const move = (e: PointerEvent) => {
+                const r = t.getBoundingClientRect();
+                const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+                const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+                qx(dx * 8);
+                qy(dy * 8);
+              };
+              const leave = () => {
+                qx(0);
+                qy(0);
+              };
+              t.addEventListener('pointermove', move);
+              t.addEventListener('pointerleave', leave);
+              cleanups.push(() => {
+                t.removeEventListener('pointermove', move);
+                t.removeEventListener('pointerleave', leave);
+              });
+            });
+          }
         });
+      };
+
+      // Fin de la entrada del hero: se reanudan las animaciones decorativas (CSS) y
+      // se crea lo diferido en un tick posterior para no sumar ambos al mismo fotograma.
+      let heroCompleted = false;
+      const heroDone = () => {
+        if (!alive || heroCompleted) return;
+        heroCompleted = true;
+        root.classList.add(HERO_DONE_CLASS);
+        setTimeout(startExtras, 0);
+      };
+
+      const awaitHeroCss = () => {
+        if (!alive) return;
+        const running: Promise<unknown>[] = [];
+        for (const el of heroEls) {
+          if (typeof el.getAnimations !== 'function') continue;
+          for (const anim of el.getAnimations()) {
+            if (
+              'animationName' in anim &&
+              (anim as CSSAnimation).animationName === 'pc-hero-enter' &&
+              anim.playState !== 'finished'
+            ) {
+              running.push(anim.finished.catch(() => {}));
+            }
+          }
+        }
+        if (running.length === 0) {
+          heroDone();
+        } else {
+          void Promise.all(running).then(heroDone);
+        }
+      };
+
+      if (fresh && heroEls.length > 0 && !root.classList.contains(HERO_DONE_CLASS)) {
+        if (root.classList.contains(VT_CLASS)) {
+          // View Transition activa: esperar a que termine y el navegador arranque `pc-hero-enter`.
+          const onVtEnd = () => {
+            if (!alive) return;
+            requestAnimationFrame(awaitHeroCss);
+          };
+          window.addEventListener(VT_END_EVENT, onVtEnd, { once: true });
+          cleanups.push(() => window.removeEventListener(VT_END_EVENT, onVtEnd));
+        } else {
+          awaitHeroCss();
+        }
+        // Si la persona ya se desplaza (ancla, scroll restaurado o rueda durante la
+        // entrada), los reveals no pueden esperar: se crean en ese momento.
+        const early = () => startExtras();
+        if (window.scrollY > 0) {
+          startExtras();
+        } else {
+          window.addEventListener('scroll', early, { once: true, passive: true });
+          detachEarly.push(() => window.removeEventListener('scroll', early));
+        }
+      } else if (root.classList.contains(VT_CLASS)) {
+        // Sin hero pero con View Transition activa: esperar a que termine antes de
+        // disparar ScrollTrigger.batch para no animar sobre la instantánea.
+        const onVtEnd = () => heroDone();
+        window.addEventListener(VT_END_EVENT, onVtEnd, { once: true });
+        cleanups.push(() => window.removeEventListener(VT_END_EVENT, onVtEnd));
+      } else {
+        // Sin hero (o reinicio desde bfcache): no hay entrada que proteger.
+        heroDone();
       }
-      return () => cleanups.forEach((fn) => fn());
+
+      return () => {
+        alive = false;
+        detachEarly.forEach((fn) => fn());
+        cleanups.forEach((fn) => fn());
+      };
     },
   );
 }

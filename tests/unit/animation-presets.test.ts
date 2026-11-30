@@ -4,9 +4,11 @@ import {
   ANIMATABLE_PROPS,
   ANIMATE_VALUES,
   FALLBACK_REVEAL_MS,
+  HERO_VT_SCRIPT,
   JS_CLASS_SCRIPT,
   HERO_MAX_SECONDS,
   REDUCED_MAX_SECONDS,
+  VT_CLASS,
   allowsDecorativeMotion,
   heroSequenceDuration,
   needsScrollReveal,
@@ -69,6 +71,14 @@ describe('animation-presets', () => {
 
     it('la red de seguridad CSS coincide con FALLBACK_REVEAL_MS', () => {
       expect(css).toContain(`pc-reveal-fallback 0.2s linear ${FALLBACK_REVEAL_MS / 1000}s both`);
+    });
+
+    it('la entrada del hero corre en CSS (hilo compositor) y coordina View Transitions', () => {
+      expect(css).toContain('@keyframes pc-hero-enter');
+      expect(css).toContain(`html.js.${VT_CLASS}:not(.pc-hero-done)`);
+      expect(css).toContain(`html.js:not(.pc-hero-done):not(.${VT_CLASS})`);
+      expect(HERO_VT_SCRIPT).toContain('pagereveal');
+      expect(HERO_VT_SCRIPT).toContain(VT_CLASS);
     });
   });
 });
