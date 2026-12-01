@@ -52,8 +52,12 @@ describe('animation-presets', () => {
     expect(needsScrollReveal(900, 800)).toBe(true);
   });
 
-  it('el hero y los reveals parten de opacidad 0 (igual que el CSS inicial)', () => {
+  it('el hero y los reveals parten de opacidad 0, salvo el titular (LCP: visible desde el primer fotograma)', () => {
     for (const v of ANIMATE_VALUES) {
+      if (v === 'hero-title') {
+        expect(resolvePreset(v, false)!.from.opacity).toBe(1);
+        continue;
+      }
       expect(resolvePreset(v, false)!.from.opacity).toBe(0);
     }
   });

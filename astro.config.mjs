@@ -21,6 +21,9 @@ export default defineConfig({
   trailingSlash: 'never',
   build: {
     format: 'file',
+    // Hoja de estilos en línea en cada página: el CSS (≈20 KB) ya no es una
+    // petición bloqueante aparte, y el HTML llega con sus estilos en una sola respuesta.
+    inlineStylesheets: 'always',
   },
 
   // Validación del HTML generado: metadatos, h1, canónica y forma de las URL.

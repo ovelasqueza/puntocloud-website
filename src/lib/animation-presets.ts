@@ -83,7 +83,7 @@ const HERO: Record<string, { from: PresetFrom; duration: number; delay: number }
   // mismo estado con `fromTo`; estos valores deben coincidir con los de
   // `global.css`. Sin JS el CSS no oculta nada.
   'hero-eyebrow': { from: { opacity: 0, y: 16 }, duration: 0.6, delay: 0 },
-  'hero-title': { from: { opacity: 0, y: 28 }, duration: 0.8, delay: 0.08 },
+  'hero-title': { from: { opacity: 1, y: 28 }, duration: 0.8, delay: 0.08 },
   'hero-subtitle': { from: { opacity: 0, y: 20 }, duration: 0.7, delay: 0.2 },
   'hero-actions': { from: { opacity: 0, y: 16 }, duration: 0.6, delay: 0.32 },
   'hero-media': { from: { opacity: 0, scale: 0.96 }, duration: 0.9, delay: 0.16 },

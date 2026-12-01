@@ -540,6 +540,24 @@ html.js:not(.pc-hero-done):not(.pc-vt) :is(
   animation: pc-hero-enter var(--pc-dur, 0.8s) cubic-bezier(0.215, 0.61, 0.355, 1) var(--pc-delay, 0s) backwards;
 }
 
+/*
+ * El titular (<h1>, elemento LCP) nunca parte con opacidad 0: se desliza desde
+ * abajo con visibilidad completa desde el primer fotograma. Así el navegador
+ * puede pintarlo de inmediato y el LCP no espera a que termine la animación.
+ */
+html.js:not(.pc-hero-done):not(.pc-vt) [data-animate="hero-title"] {
+  animation-name: pc-hero-slide;
+}
+
+@keyframes pc-hero-slide {
+  from {
+    transform: var(--pc-from, translateY(28px));
+  }
+  to {
+    transform: none;
+  }
+}
+
 html.js:not(.pc-anim) :is(
     [data-animate="fade-up"],
     [data-animate="footer"],
