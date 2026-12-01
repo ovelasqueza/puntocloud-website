@@ -35,10 +35,12 @@ import { HERO_DONE_SCRIPT, HERO_VT_SCRIPT, JS_CLASS_SCRIPT } from '../lib/animat
 import {
   buildMeta,
   buildMetaTags,
+  PRODUCTION_HOST,
   shouldNoindex,
   type OgImageInput,
   type OgType,
 } from '../lib/seo';
+import { GTM_CONSENT_SCRIPT, GTM_SRC, shouldLoadGtm } from '../lib/gtm';
 import type { WhatsAppContext } from '../lib/whatsapp';
 
 export interface Props {
@@ -79,12 +81,21 @@ const meta = buildMeta({ path, title, description, ogImage, type, noindex });
 const metaTags = buildMetaTags(meta);
 const host = import.meta.env.PUBLIC_SITE_HOST ?? '';
 const hideFromIndex = shouldNoindex({ host, noindex: meta.noindex });
+const loadGtm = shouldLoadGtm(host, PRODUCTION_HOST);
 ---
 
 <!doctype html>
 <html lang="es-CO">
   <head>
     <meta charset="utf-8" />
+    {
+      loadGtm && (
+        <>
+          <script is:inline set:html={GTM_CONSENT_SCRIPT} />
+          <script is:inline async src={GTM_SRC} />
+        </>
+      )
+    }
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <script is:inline set:html={THEME_INIT_SCRIPT} />
