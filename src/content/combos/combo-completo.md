@@ -3,7 +3,7 @@
 id: combo-completo
 nombre: Combo completo POS
 categoria: combo
-precio: 2000000
+precio: 1985000
 ivaIncluido: true
 imagenes:
   - src: ./images/combo-completo.jpg

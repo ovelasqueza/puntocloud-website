@@ -1,0 +1,61 @@
+---
+/**
+ * ShippingNote - nota breve con el costo de envío de los equipos.
+ *
+ * Los valores salen de `shipping` en `src/config/site.ts`. En Cali el envío se
+ * paga contraentrega; al resto de Colombia solo se envía con el pedido pagado
+ * por completo (sin contraentrega).
+ */
+import { shipping } from '../../config/site';
+import { formatCOP } from '../../lib/price';
+
+export interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<aside class:list={['shipping-note', className]} aria-label="Costo de envío">
+  <svg class="shipping-note__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M3 7h11v9H3z"></path><path d="M14 10h4l3 3v3h-7z"></path><circle cx="7" cy="17.5" r="1.5"></circle><circle cx="17" cy="17.5" r="1.5"></circle>
+  </svg>
+  <ul class="shipping-note__list">
+    <li><strong>Envío en Cali:</strong> {formatCOP(shipping.cali)}, pago contraentrega.</li>
+    <li><strong>Resto de Colombia:</strong> {formatCOP(shipping.resto)}, con el pedido pagado por completo (sin contraentrega).</li>
+  </ul>
+</aside>
+
+<style>
+  .shipping-note {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--pc-border);
+    border-radius: 1rem;
+    background: var(--pc-surface);
+    color: var(--pc-fg);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .shipping-note__icon {
+    margin-block-start: 0.1rem;
+    color: var(--pc-primary);
+  }
+  .shipping-note__list {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (forced-colors: active) {
+    .shipping-note {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+  }
+</style>

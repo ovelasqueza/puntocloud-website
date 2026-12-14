@@ -3,7 +3,7 @@
 id: impresora-termica-80mm
 nombre: Impresora térmica de 80 mm
 categoria: impresora
-precio: 200000
+precio: 235000
 ivaIncluido: true
 marca: PuntoCloud
 sku: PC-IMP-80-UE

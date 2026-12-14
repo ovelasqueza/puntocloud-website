@@ -26,6 +26,7 @@ import PageLayout from '../../layouts/PageLayout.astro';
 import ResponsiveImage from '../../components/ResponsiveImage.astro';
 import ProductCard from '../../components/sections/ProductCard.astro';
 import PriceTag from '../../components/sections/PriceTag.astro';
+import ShippingNote from '../../components/sections/ShippingNote.astro';
 import Cta from '../../components/Cta.astro';
 import { posPlans } from '../../config/site';
 import { assertContentIntegrity } from '../../lib/content-loader';
@@ -189,6 +190,7 @@ const whatsappContexto = { tipo: 'producto' as const, nombre: item.nombre, url: 
             Comprar por WhatsApp
           </Cta>
         </div>
+        <ShippingNote />
       </div>
     </div>
 

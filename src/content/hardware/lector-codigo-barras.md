@@ -3,7 +3,7 @@
 id: lector-codigo-barras
 nombre: Lector de código de barras
 categoria: lector
-precio: 200000
+precio: 189000
 ivaIncluido: true
 marca: PuntoCloud
 sku: PC-LEC-2D-ESC

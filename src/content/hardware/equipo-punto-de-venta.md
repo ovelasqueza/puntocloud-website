@@ -3,7 +3,7 @@
 id: equipo-punto-de-venta
 nombre: Equipo punto de venta (CPU + monitor táctil)
 categoria: terminal
-precio: 1500000
+precio: 1480000
 ivaIncluido: true
 marca: PuntoCloud
 sku: PC-TER-15-W

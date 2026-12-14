@@ -1,72 +1,288 @@
 ---
 /**
- * Catálogo_Hardware: Productos_Hardware y Combo_POS publicados en una sola
- * cuadrícula alineada y sin filtros. Con 5 elementos (impresora, cajón, lector,
- * equipo punto de venta y combo completo) la cuadrícula queda equilibrada:
- * 3 columnas en pantallas anchas (3 + equipo + combo de 2 columnas), 2 en
- * tableta (el combo ocupa el ancho completo de la última fila) y 1 en móvil.
+ * Catálogo_Hardware (`/hardware-pos`): página comercial de equipos POS.
  *
- * Las tarjetas son todas del mismo alto (`ProductCard` ocupa el 100 % de su
- * celda) y conservan el `view-transition-name` de la imagen que usa la ficha.
- * El combo se distingue con la insignia "Combo completo" de `ProductCard`.
+ * Orden pensado para vender y para el SEO:
+ *   1. Hero con el H1 (palabras clave: "equipos POS", "Colombia"), dos CTA
+ *      (WhatsApp y catálogo) y el combo destacado con su precio "desde".
+ *   2. Combos (anclaje de precio: el paquete completo primero).
+ *   3. Equipos por separado, en una cuadrícula alineada.
+ *   4. "¿Qué equipos necesita tu negocio?" con CTA de WhatsApp para atención especializada.
  *
- * Requisitos: 6.1, 6.2, 8.3, 8.4, 8.5
+ * La página se adapta al catálogo: los combos y productos salen de las
+ * colecciones publicadas (los borradores no aparecen), así que no hay que
+ * tocarla al publicar un producto nuevo.
+ *
+ * Las tarjetas conservan el `view-transition-name` de la imagen que usa la
+ * ficha (`ProductCard`). La imagen del hero es la LCP (`priority`).
  */
-import PageLayout from '../../layouts/PageLayout.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Hero from '../../components/sections/Hero.astro';
+import SectionHeading from '../../components/sections/SectionHeading.astro';
 import ProductCard from '../../components/sections/ProductCard.astro';
+import ShippingNote from '../../components/sections/ShippingNote.astro';
+import ResponsiveImage from '../../components/ResponsiveImage.astro';
+import Cta from '../../components/Cta.astro';
 import { assertContentIntegrity } from '../../lib/content-loader';
 import { categoryLabel } from '../../lib/catalog-ui';
+import { formatCOP } from '../../lib/price';
+
+const PATH = '/hardware-pos';
+
+const TITLE = 'Equipos POS en Colombia: impresoras y lectores | PuntoCloud';
+const DESCRIPTION =
+  'Impresoras térmicas, lectores de código de barras, cajones monedero, equipos POS y combos con precios en pesos e IVA incluido. Asesoría y envíos en Colombia.';
 
 const { hardware, combos } = await assertContentIntegrity();
-// Orden de presentación: impresora, cajón, lector y equipo punto de venta.
+
+// Orden de presentación de los productos: impresora, cajón, lector y equipo punto de venta.
 const ORDEN = ['impresora', 'cajon', 'lector', 'terminal'];
 const rank = (categoria: string) => {
   const i = ORDEN.indexOf(categoria);
   return i === -1 ? ORDEN.length : i;
 };
 const productos = hardware.map((e) => e.data).sort((a, b) => rank(a.categoria) - rank(b.categoria));
-// Los combos publicados van al final, en la misma cuadrícula.
-const items = [
-  ...productos.map((data) => ({ tipo: 'producto' as const, data })),
-  ...combos.map((e) => ({ tipo: 'combo' as const, data: e.data })),
-];
-// Contenido del puesto completo, mostrado en la tarjeta destacada del combo.
-const INCLUYE = [
-  'Impresora térmica de 80 mm',
-  'Cajón monedero 5 puestos',
-  'Monitor táctil',
-  'CPU',
-  'Lector de código de barras',
-];
+const nombrePorId = new Map(productos.map((p) => [p.id, p.nombre]));
+
+// Combos: de menor a mayor precio. Lo incluido se deriva de los productos del combo.
+const listaCombos = combos
+  .map((e) => e.data)
+  .sort((a, b) => a.precio - b.precio)
+  .map((combo) => ({
+    combo,
+    incluye: combo.productos.flatMap((id) => {
+      const nombre = nombrePorId.get(id);
+      return nombre ? [nombre] : [];
+    }),
+  }));
+
+const destacado = listaCombos[0]?.combo;
+const precioDesde = destacado ? Math.min(...listaCombos.map(({ combo }) => combo.precio)) : undefined;
+const heroImagen = destacado?.imagenes[0] ?? productos[0]?.imagenes[0];
+const heroHref = destacado ? `/hardware-pos/${destacado.id}` : undefined;
+
 ---
 
-<PageLayout
-  title="Equipos POS para tu punto de venta | PuntoCloud"
-  description="Impresora térmica, cajón monedero, lector de código de barras y equipo punto de venta con precios en pesos colombianos. Cotiza por WhatsApp."
-  encabezado="Equipos POS"
-  subtitulo="Equipos listos para instalar, con soporte en Colombia."
-  migas={{ '/hardware-pos': 'Equipos POS' }}
-  whatsappContexto={{ tipo: 'linea', linea: 'hardware-pos' }}
->
-  <ul class="mx-auto grid max-w-7xl list-none grid-cols-1 items-stretch gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3">
+<BaseLayout title={TITLE} description={DESCRIPTION} path={PATH} whatsappContexto={{ tipo: 'linea', linea: 'hardware-pos' }}>
+  <Hero
+    titulo="Equipos POS para tu negocio:"
+    resaltado="impresoras, lectores y combos listos para instalar"
+    subtitulo="Compra equipos con precio claro en pesos colombianos, garantía y soporte en Colombia. Te asesoramos para que elijas lo justo."
+  >
+    <span slot="eyebrow">Equipos POS · Envíos a cualquier ciudad</span>
+    <Cta ctaId="hw-hero-whatsapp" variant="whatsapp" whatsapp={{ tipo: 'linea', linea: 'hardware-pos' }} size="lg">
+      Cotizar por WhatsApp
+    </Cta>
+    <Cta ctaId="hw-hero-catalogo" href={destacado ? '#combos' : '#catalogo'} variant="ghost" size="lg" flecha={false}>
+      Ver catálogo
+    </Cta>
     {
-      items.map(({ tipo, data }) => (
-        <li class:list={['min-w-0', tipo === 'combo' && 'sm:col-span-2']}>
-          <ProductCard
-            id={data.id}
-            tipo={tipo}
-            nombre={data.nombre}
-            categoria={categoryLabel(data.categoria)}
-            precio={data.precio}
-            ivaIncluido={data.ivaIncluido}
-            imagen={data.imagenes[0]!}
-            href={`/hardware-pos/${data.id}`}
-            nivel={2}
-            destacada={tipo === 'combo'}
-            incluye={tipo === 'combo' ? INCLUYE : undefined}
-          />
-        </li>
-      ))
+      heroImagen && (
+        <div slot="media" class="hw-hero-media">
+          <a class="hw-hero-card" href={heroHref ?? '#catalogo'} data-cta-id="hw-hero-combo">
+            <ResponsiveImage
+              src={heroImagen.src}
+              alt={heroImagen.alt}
+              width={760}
+              sizes="(min-width: 64rem) 36rem, 92vw"
+              priority
+              class="hw-hero-card__img"
+            />
+            {destacado && precioDesde !== undefined && (
+              <span class="hw-hero-card__badge">
+                <span class="hw-hero-card__label">Combos desde</span>
+                <span class="hw-hero-card__price">{formatCOP(precioDesde)}</span>
+                <span class="hw-hero-card__iva">IVA incluido</span>
+              </span>
+            )}
+          </a>
+        </div>
+      )
     }
-  </ul>
-</PageLayout>
+  </Hero>
+
+  {
+    listaCombos.length > 0 && (
+      <section id="combos" class="hw-section" aria-labelledby="combos-titulo">
+        <SectionHeading
+          id="combos-titulo"
+          eyebrow="La opción más práctica"
+          subtitulo="Todo el puesto de venta en un solo paquete, listo para trabajar con tu software POS."
+        >
+          Combos POS para <span class="pc-mark">abrir tu negocio</span>
+        </SectionHeading>
+        <ul class:list={['hw-grid hw-grid--combos', listaCombos.length === 1 && 'hw-grid--single']}>
+          {listaCombos.map(({ combo, incluye }) => (
+            <li class="hw-grid__item">
+              <ProductCard
+                id={combo.id}
+                tipo="combo"
+                nombre={combo.nombre}
+                categoria={categoryLabel(combo.categoria)}
+                precio={combo.precio}
+                ivaIncluido={combo.ivaIncluido}
+                imagen={combo.imagenes[0]!}
+                href={`/hardware-pos/${combo.id}`}
+                nivel={3}
+                destacada
+                incluye={incluye}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section id="catalogo" class="hw-section" aria-labelledby="catalogo-titulo">
+    <SectionHeading
+      id="catalogo-titulo"
+      eyebrow="Equipos por separado"
+      subtitulo="Impresoras térmicas, lectores, cajones y equipos punto de venta. Compra solo lo que te falta."
+    >
+      Arma tu punto de venta <span class="pc-mark">a tu medida</span>
+    </SectionHeading>
+    <ul class="hw-grid hw-grid--products" data-animate="stagger">
+      {
+        productos.map((p) => (
+          <li class="hw-grid__item" data-animate-item>
+            <ProductCard
+              id={p.id}
+              tipo="producto"
+              nombre={p.nombre}
+              categoria={categoryLabel(p.categoria)}
+              precio={p.precio}
+              ivaIncluido={p.ivaIncluido}
+              imagen={p.imagenes[0]!}
+              href={`/hardware-pos/${p.id}`}
+              nivel={3}
+            />
+          </li>
+        ))
+      }
+    </ul>
+    <ShippingNote class="hw-shipping" />
+  </section>
+
+  <section id="que-necesito" class="hw-section pc-band hw-needs" aria-labelledby="necesidad-titulo">
+    <SectionHeading
+      id="necesidad-titulo"
+      subtitulo="Escríbenos y un asesor especializado te arma la cotización a tu medida."
+    >
+      ¿Qué equipos necesita <span class="pc-mark">tu negocio</span>?
+    </SectionHeading>
+    <p class="hw-needs__cta" data-animate="fade-up">
+      <Cta ctaId="hw-necesidad-whatsapp" variant="whatsapp" whatsapp={{ tipo: 'linea', linea: 'hardware-pos' }} size="lg">
+        Escríbenos por WhatsApp
+      </Cta>
+    </p>
+  </section>
+
+</BaseLayout>
+
+<style>
+  .hw-section {
+    display: grid;
+    gap: var(--pc-section-gap);
+    max-inline-size: 80rem;
+    margin-inline: auto;
+    padding-block: var(--pc-section-pad);
+    padding-inline: clamp(1rem, 4vw, 2rem);
+    scroll-margin-block-start: 5rem;
+  }
+
+  /* ---- Hero: foto del combo con precio "desde" ---- */
+  .hw-hero-media {
+    max-inline-size: 36rem;
+    margin-inline: auto;
+  }
+  .hw-hero-card {
+    position: relative;
+    display: block;
+    border: 1px solid transparent;
+    border-radius: 1.5rem;
+    background:
+      linear-gradient(145deg, #fff 0%, #f4faff 55%, #e6f6fb 100%) padding-box,
+      var(--pc-grad-edge) border-box;
+    box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--pc-primary) 65%, transparent);
+    text-decoration: none;
+    overflow: clip;
+  }
+  .hw-hero-card :global(.hw-hero-card__img),
+  .hw-hero-card :global(picture img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    padding: 1rem;
+    box-sizing: border-box;
+    object-fit: contain;
+  }
+  .hw-hero-card:focus-visible {
+    outline: var(--pc-focus-width) solid var(--pc-focus);
+    outline-offset: var(--pc-focus-offset);
+  }
+  .hw-hero-card__badge {
+    position: absolute;
+    inset-block-end: 0.875rem;
+    inset-inline-start: 0.875rem;
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.6rem 1rem;
+    border-radius: 1rem;
+    background: var(--pc-surface);
+    color: var(--pc-fg);
+    box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.45);
+  }
+  .hw-hero-card__label,
+  .hw-hero-card__iva {
+    color: var(--pc-fg-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hw-hero-card__price {
+    font-family: var(--font-family-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  /* ---- Cuadrículas ---- */
+  .hw-grid {
+    display: grid;
+    align-items: stretch;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hw-grid__item {
+    min-inline-size: 0;
+  }
+  .hw-grid--products {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
+  }
+  .hw-grid--combos {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  }
+  /* Un único combo: ancho completo para que la tarjeta destacada luzca (foto a la izquierda). */
+  .hw-grid--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* ---- ¿Qué necesita tu negocio? ---- */
+  .hw-needs__cta {
+    display: flex;
+    justify-content: center;
+    margin: 0;
+  }
+
+  @media (forced-colors: active) {
+    .hw-hero-card {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+  }
+</style>

@@ -256,9 +256,9 @@ export const whatsappDefaultMessage = 'Hola PuntoCloud, quiero más información
 const allNav: NavItem[] = [
   { etiqueta: 'Inicio', href: '/' },
   { etiqueta: 'Software POS', href: '/software-pos' },
+  { etiqueta: 'Equipos POS', href: '/hardware-pos' },
   { etiqueta: 'Desarrollo web', href: '/desarrollo-web' },
   { etiqueta: 'Soluciones de IA', href: '/soluciones-ia' },
-  { etiqueta: 'Equipos POS', href: '/hardware-pos' },
   { etiqueta: 'Blog', href: '/blog' },
   { etiqueta: 'Contacto', href: '/contacto' },
 ];
@@ -268,3 +268,12 @@ export const mainNav: NavItem[] = allNav.filter((item) => features.blog || item.
 
 /** Ruta de la Página_Contacto, destino del CTA principal del Encabezado (Req. 1.3). */
 export const contactPath = '/contacto';
+
+/**
+ * Costo de envío de los equipos (COP). En Cali se paga contraentrega; al resto
+ * del país el pedido se envía solo con el pago completo (sin contraentrega).
+ */
+export const shipping = {
+  cali: 15000,
+  resto: 20000,
+} as const;

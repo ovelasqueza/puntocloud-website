@@ -3,7 +3,7 @@
 id: cajon-monedero-5-puestos
 nombre: Cajón monedero 5 puestos
 categoria: cajon
-precio: 150000
+precio: 175000
 ivaIncluido: true
 marca: PuntoCloud
 sku: PC-CAJ-5B8M
